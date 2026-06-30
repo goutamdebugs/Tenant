@@ -3,7 +3,7 @@ import swaggerUi from "swagger-ui-express";
 import sequelize from "./config/database";
 import mainRouter from "./routes/index"; 
 import { redisClient } from "./cacse/RedisClient";
-
+import cors from "cors";
 
 
 
@@ -13,6 +13,17 @@ import * as swaggerDocument from "./swagger/swagger.json";
 
 const app = express();
 
+// ============================================================================
+//  CORS Middleware 
+// ============================================================================
+app.use(cors({
+  origin: "http://localhost:5173", 
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  credentials: true 
+}));
+
+
+app.use("/api/payment/webhook", express.raw({ type: "application/json" }));
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -61,7 +72,15 @@ async function startServer() {
 // async function clearAllData() {
 //   try {
     
-//     const tables = ['"user_roles"', '"users"', '"tenants"', '"roles"', '"editions"', '"tenant_editions"']; 
+//    const tables = [
+//       '"user_roles"', 
+//       '"users"', 
+//       '"roles"', 
+//       '"payment_histories"',
+//       '"tenant_editions"', 
+//       '"editions"', 
+//       '"tenants"'
+//     ];
     
 //     for (const table of tables) {
 //       await sequelize.query(`TRUNCATE TABLE ${table} RESTART IDENTITY CASCADE;`);

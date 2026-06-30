@@ -1,13 +1,23 @@
-import { Model, Column, DataType, Table, ForeignKey, BelongsTo } from "sequelize-typescript";
-import Tenant  from "../models/Tenant"; 
-import Edition  from "../models/Edition"; 
+import {
+  Model,
+  Column,
+  DataType,
+  Table,
+  ForeignKey,
+  BelongsTo,
+} from "sequelize-typescript";
 
-// 1. Explicit Interface
+import Tenant from "./Tenant";
+import Edition from "./Edition";
+
 export interface ITenantEditionAttribute {
   id?: number;
   tenantId: number;
   editionId: number;
-  startDate: Date;
+  billingCycle: "weekly" | "monthly" | "yearly";
+  status: "pending" | "active" | "cancelled" | "expired";
+  stripeSubscriptionId?: string; // 🌟 শুধুমাত্র এটি থাকবে
+  startDate?: Date;
   endDate?: Date;
   createdBy: number;
   updatedBy?: number;
@@ -17,10 +27,12 @@ export interface ITenantEditionAttribute {
   deletedAt?: Date;
 }
 
-// 2. Decorator approach
-@Table({ tableName: "tenant_editions", timestamps: true, paranoid: true })
+@Table({
+  tableName: "tenant_editions",
+  timestamps: true,
+  paranoid: true,
+})
 class TenantEdition extends Model<TenantEdition, ITenantEditionAttribute> implements ITenantEditionAttribute {
-
   @Column({
     type: DataType.INTEGER,
     autoIncrement: true,
@@ -29,47 +41,51 @@ class TenantEdition extends Model<TenantEdition, ITenantEditionAttribute> implem
   declare id: number;
 
   @ForeignKey(() => Tenant)
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-  })
-  tenantId!: number;
+  @Column({ type: DataType.INTEGER, allowNull: false })
+  declare tenantId: number;
 
   @BelongsTo(() => Tenant)
-  tenant!: Tenant;
+  declare tenant: Tenant;
 
   @ForeignKey(() => Edition)
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-  })
-  editionId!: number;
+  @Column({ type: DataType.INTEGER, allowNull: false })
+  declare editionId: number;
 
   @BelongsTo(() => Edition)
-  edition!: Edition;
+  declare edition: Edition;
 
   @Column({
-    type: DataType.DATE,
+    type: DataType.ENUM("weekly", "monthly", "yearly"),
     allowNull: false,
   })
-  startDate!: Date;
+  declare billingCycle: "weekly" | "monthly" | "yearly";
+
+  @Column({
+    type: DataType.ENUM("pending", "active", "cancelled", "expired"),
+    allowNull: false,
+    defaultValue: "pending",
+  })
+  declare status: "pending" | "active" | "cancelled" | "expired";
+
+  
+  @Column(DataType.STRING)
+  declare stripeSubscriptionId?: string;
 
   @Column(DataType.DATE)
-  endDate?: Date;
+  declare startDate?: Date;
 
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-  })
-  createdBy!: number;
+  @Column(DataType.DATE)
+  declare endDate?: Date;
 
   @Column(DataType.INTEGER)
-  updatedBy?: number;
+  declare createdBy: number;
 
   @Column(DataType.INTEGER)
-  deletedBy?: number;
+  declare updatedBy?: number;
 
-  // Timestamps
+  @Column(DataType.INTEGER)
+  declare deletedBy?: number;
+
   declare createdAt: Date;
   declare updatedAt: Date;
   declare deletedAt: Date;

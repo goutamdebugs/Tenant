@@ -21,6 +21,7 @@
     "@automapper/sequelize": "^8.8.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
+    "cors": "^2.8.6",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "ioredis": "^5.11.1",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.15.30",

@@ -1,20 +1,34 @@
 import { Sequelize } from "sequelize";
 import sequelize from "../../config/database"; 
 
-
 import Tenant from "./Tenant";
 import Edition from "./Edition";
 import User from "./User";
 import TenantEdition from "./TenantEdition";
 
+import PaymentHistory from "./PaymentHistory"; 
 
+// ==========================================
+// Existing Associations 
+// ==========================================
 Tenant.hasMany(User, { foreignKey: "tenantId" });
 User.belongsTo(Tenant, { foreignKey: "tenantId" });
-
 
 Tenant.belongsToMany(Edition, { through: TenantEdition, foreignKey: "tenantId" });
 Edition.belongsToMany(Tenant, { through: TenantEdition, foreignKey: "editionId" });
 
+
+// one to ma
+Tenant.hasMany(PaymentHistory, { foreignKey: "tenantId" });
+PaymentHistory.belongsTo(Tenant, { foreignKey: "tenantId" });
+
+// edition 
+Edition.hasMany(PaymentHistory, { foreignKey: "editionId" });
+PaymentHistory.belongsTo(Edition, { foreignKey: "editionId" });
+
+// ==========================================
+// Database Object Export
+// ==========================================
 const db = {
   sequelize,
   Sequelize,
@@ -22,6 +36,7 @@ const db = {
   Edition,
   User,
   TenantEdition,
+  PaymentHistory, 
 };
 
 export default db;

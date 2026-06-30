@@ -4,11 +4,11 @@ import Edition from "./Edition";
 import TenantEdition from "./TenantEdition";
 import { AutoMap } from "@automapper/classes";
 
-// 1. Explicit Interface
 export interface ITenantAttribute {
   id?: number;
   name: string;
   displayName: string;
+  stripeCustomerId?: string; 
   createdBy?: number;
   updatedBy?: number;
   deletedBy?: number;
@@ -17,10 +17,8 @@ export interface ITenantAttribute {
   deletedAt?: Date;
 }
 
-// 2. Decorator approach
 @Table({ tableName: "tenants", timestamps: true, paranoid: true })
 class Tenant extends Model<Tenant, ITenantAttribute> implements ITenantAttribute {
-
   @AutoMap()
   @Column({
     type: DataType.INTEGER,
@@ -30,32 +28,30 @@ class Tenant extends Model<Tenant, ITenantAttribute> implements ITenantAttribute
   declare id: number;
 
   @AutoMap()
-  @Column({
-    type: DataType.STRING,
-    allowNull: false,
-  })
+  @Column({ type: DataType.STRING, allowNull: false })
   declare name: string;
 
   @AutoMap()
-  @Column({
-    type: DataType.STRING,
-    allowNull: false,
-  })
+  @Column({ type: DataType.STRING, allowNull: false })
   declare displayName: string;
+  
+  @AutoMap()
+  @Column(DataType.STRING)
+  declare stripeCustomerId?: string;
+
+  // 🌟 declare যুক্ত করা হয়েছে শ্যাডোয়িং ওয়ার্নিং দূর করার জন্য
+  @AutoMap()
+  @Column(DataType.INTEGER)
+  declare createdBy?: number;
 
   @AutoMap()
   @Column(DataType.INTEGER)
-  createdBy?: number;
+  declare updatedBy?: number;
 
   @AutoMap()
   @Column(DataType.INTEGER)
-  updatedBy?: number;
+  declare deletedBy?: number;
 
-  @AutoMap()
-  @Column(DataType.INTEGER)
-  deletedBy?: number;
-
-  // Timestamps
   @AutoMap()
   declare createdAt: Date;
 
@@ -66,10 +62,10 @@ class Tenant extends Model<Tenant, ITenantAttribute> implements ITenantAttribute
   declare deletedAt: Date;
 
   @HasMany(() => User)
-  users!: User[];
+  declare users: User[];
 
   @BelongsToMany(() => Edition, () => TenantEdition)
-  editions!: Edition[];
+  declare editions: Edition[];
 }
 
 export default Tenant;

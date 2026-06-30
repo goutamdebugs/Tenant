@@ -14,7 +14,9 @@ export class EditionController extends Controller {
 
   @Post()
   public async createEdition(@Body() requestBody: CreateEditionDto): Promise<ResponseDto<ResponceEdition | null>> {
-    return await ResponseDto.ReturnResult(() => this.editionService.createEdition(requestBody));
+    const result = await ResponseDto.ReturnResult(() => this.editionService.createEdition(requestBody));
+    console.log("createEdition result:", result); // Debugging log
+    return result;
   }
 
   // ---------------------------------------------------------

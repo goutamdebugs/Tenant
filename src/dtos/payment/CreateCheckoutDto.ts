@@ -1,7 +1,7 @@
 export interface CreateCheckoutDto {
-  editionId: number;
-
-  billingCycle: "weekly" | "monthly" | "yearly";
-
   tenantId: number;
+  editionId: number;
+  billingCycle: 'monthly' | 'yearly'; 
+  successUrl: string; 
+  cancelUrl: string;  
 }

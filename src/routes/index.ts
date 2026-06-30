@@ -17,7 +17,8 @@ import { EditionRoute } from "./edition/EditionRoute";
 import { TenantRoute } from "./tenant/TenantRoute";
 import { UserRoute } from "./user/UserRoute";
 import { RoleRoute } from "./role/RoleRouter";
-
+// Import Payment Route   
+import { PaymentRoute } from "./payment/PaymentRoute";  
 const router = express.Router();
 
 // ============================================================================
@@ -44,6 +45,12 @@ router.use("/tenants", tenantRoute.router);
 const userService = new UserService()
 const userController = new UserController(userService)
 const userRoute = new UserRoute(userController)
+// ============================================================================
+// Payment Routes 
+// ============================================================================
+router.use("/payment", new PaymentRoute().router);
+
+
 
 router.use("/users", userRoute.router);
 //POST   /users/login

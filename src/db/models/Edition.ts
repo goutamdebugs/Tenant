@@ -61,15 +61,15 @@ class Edition extends Model<Edition, IEditionAttribute> implements IEditionAttri
 
   @AutoMap()
   @Column(DataType.INTEGER)
-  createdBy?: number;
+  declare createdBy?: number;
 
   @AutoMap()
   @Column(DataType.INTEGER)
-  updatedBy?: number;
+  declare updatedBy?: number;
 
   @AutoMap()
   @Column(DataType.INTEGER)
-  deletedBy?: number;
+  declare deletedBy?: number;
 
   // Timestamps
   @AutoMap()

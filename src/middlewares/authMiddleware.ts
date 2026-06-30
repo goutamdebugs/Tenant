@@ -50,6 +50,7 @@ export const authMiddleware = (
         next();
 
     } catch (error) {
+        console.error(" Auth Middleware Real Error:", error);
         res.status(401).json({
             success: false,
             error: "Unauthorized: Invalid or missing token"

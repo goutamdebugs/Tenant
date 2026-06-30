@@ -755,6 +755,105 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"ResponseDto_any_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto__checkoutUrl-string_-or-null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"properties": {
+							"checkoutUrl": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"checkoutUrl"
+						],
+						"type": "object",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"CheckoutRequest": {
+				"properties": {
+					"editionId": {
+						"type": "number",
+						"format": "double"
+					},
+					"billingCycle": {
+						"type": "string",
+						"enum": [
+							"weekly",
+							"monthly",
+							"yearly"
+						]
+					},
+					"successUrl": {
+						"type": "string"
+					},
+					"cancelUrl": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"editionId",
+					"billingCycle",
+					"successUrl",
+					"cancelUrl"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ResponceEdition": {
 				"properties": {
 					"id": {
@@ -931,36 +1030,6 @@
 							"success"
 						],
 						"type": "object",
-						"nullable": true
-					},
-					"Success": {
-						"type": "boolean"
-					},
-					"TargetUrl": {
-						"type": "string",
-						"nullable": true
-					},
-					"UnAuthorizedRequest": {
-						"type": "boolean"
-					},
-					"StatusCode": {
-						"type": "number",
-						"format": "double"
-					},
-					"LogError": {}
-				},
-				"required": [
-					"Error",
-					"Success",
-					"UnAuthorizedRequest"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"ResponseDto_any_": {
-				"properties": {
-					"Error": {},
-					"Result": {
 						"nullable": true
 					},
 					"Success": {
@@ -1681,6 +1750,134 @@
 						}
 					}
 				]
+			}
+		},
+		"/payment/history/{tenantId}": {
+			"get": {
+				"operationId": "GetHistory",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Payment"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tenantId",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/payment/subscription/{tenantId}": {
+			"get": {
+				"operationId": "GetSubscription",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Payment"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tenantId",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/payment/checkout": {
+			"post": {
+				"operationId": "CreateCheckout",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto__checkoutUrl-string_-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Payment"
+				],
+				"security": [],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CheckoutRequest"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/payment/webhook": {
+			"post": {
+				"operationId": "HandleStripeWebhook",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"tags": [
+					"Payment"
+				],
+				"security": [],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "stripe-signature",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {}
+						}
+					}
+				}
 			}
 		},
 		"/editions": {
