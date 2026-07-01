@@ -2,7 +2,7 @@ import express, { Request, Response, NextFunction } from "express";
 import { UserController } from "../../controllers/user/UserController";
 import { CreateUserDto } from "../../dtos/user/CreateUserDto";
 import { UpdateUserDto } from "../../dtos/user/UpdateUserDto";
-import { authMiddleware } from "../../middlewares/authMiddleware";
+import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
 export class UserRoute {
   public router: express.Router;
   private controller: UserController;
@@ -172,7 +172,6 @@ private setupCreateRoute(): void {
           return res.status(400).json({ success: false, error: "Invalid ID format" });
         }
 
-        // 🌟 কন্ট্রোলারকে req পাস করে দেওয়া হলো
         const result = await this.controller.deleteUser(id, req); 
         
         res.json({ success: true, data: result, message: "User deleted successfully" });
@@ -245,20 +244,20 @@ private setupLoginRoute(): void {
 //POST /user/signup
 
 private setupSignUpRoute():void {
-  this.router.post("/signup",async(req:Request,res:Response)=>{
-    const dto: CreateUserDto = req.body;
-    const tenantIdHeader = req.headers['x-tenant-id'] ? Number(req.headers['x-tenant-id']) : undefined;
-    
-    if (!tenantIdHeader || isNaN(tenantIdHeader)) {
-        res.status(400).json({ error: "x-tenant-id header is required and must be a number" });
-        return;
-      }
+  // routes/user/UserRoute.ts
 
-    const result = await this.controller.signup(dto,tenantIdHeader);
-
-    res.status(201).json(result)
-
-  })
+this.router.post(
+  "/signup",
+  authMiddleware,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const result = await this.controller.signUp(req, req.body);
+      res.status(result.StatusCode || 200).json(result);
+    } catch (error: any) {
+      res.status(500).json({ success: false, error: error.message });
+    }
+  }
+);
 }
 
   

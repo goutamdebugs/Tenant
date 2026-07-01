@@ -173,9 +173,6 @@
 					},
 					"password": {
 						"type": "string"
-					},
-					"roleName": {
-						"type": "string"
 					}
 				},
 				"required": [
@@ -185,8 +182,7 @@
 					"lastName",
 					"username",
 					"email",
-					"password",
-					"roleName"
+					"password"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -428,6 +424,47 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"ResponseDto__token-string--user-any_-or-null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"properties": {
+							"user": {},
+							"token": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"user",
+							"token"
+						],
+						"type": "object",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"signUpDto": {
 				"properties": {
 					"name": {
@@ -441,12 +478,17 @@
 					},
 					"password": {
 						"type": "string"
+					},
+					"roleName": {
+						"type": "string"
 					}
 				},
 				"required": [
 					"name",
+					"surname",
 					"email",
-					"password"
+					"password",
+					"roleName"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -1346,14 +1388,14 @@
 		},
 		"/users/signup": {
 			"post": {
-				"operationId": "Signup",
+				"operationId": "SignUp",
 				"responses": {
 					"200": {
 						"description": "Ok",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ResponseDto__token-string--user-ResponseUserDto_-or-null_"
+									"$ref": "#/components/schemas/ResponseDto__token-string--user-any_-or-null_"
 								}
 							}
 						}
@@ -1363,23 +1405,28 @@
 					"User"
 				],
 				"security": [],
-				"parameters": [
-					{
-						"in": "header",
-						"name": "x-tenant-id",
-						"required": true,
-						"schema": {
-							"format": "double",
-							"type": "number"
-						}
-					}
-				],
+				"parameters": [],
 				"requestBody": {
 					"required": true,
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/signUpDto"
+								"allOf": [
+									{
+										"$ref": "#/components/schemas/signUpDto"
+									},
+									{
+										"properties": {
+											"roleName": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"roleName"
+										],
+										"type": "object"
+									}
+								]
 							}
 						}
 					}

@@ -9,6 +9,8 @@ import { ResponseDto } from "../../dtos/common/ResponseDto";
 import { signUpDto } from "../../dtos/user/SignUpDto";
 import { RegisterDto } from "../../dtos/auth/RegisterDto";
 import { ResponseRegisterDto } from "../../dtos/auth/RegisterResponseDto";
+import { AuthRequest } from "../../middlewares/authMiddleware";
+import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
 
 
 
@@ -106,12 +108,27 @@ public async register(
     
   }
 
- @Post("signup")
-  public async signup(
-    @Body() requestBody: signUpDto,
-    @Header("x-tenant-id") tenantId: number
-  ): Promise<ResponseDto<{ token: string; user: ResponseUserDto } | null>> {
-    return await ResponseDto.ReturnResult(()=>this.userService.signUp({...requestBody,tenantId}))
-  }
+ 
+
+// Sign Up (Create User with Role)
+@Post("signup")
+public async signUp(
+  @Request() req: AuthRequest,
+  @Body() body: signUpDto & { roleName: string }
+): Promise<ResponseDto<{ token: string; user: any }| null>> {
+  return await ResponseDto.ReturnResult(async () => {
+    
+    if (!req.user?.roles.includes('Head')) {
+      throw new UserFriendlyException(
+        "Access Denied: Only Tenant Head can create users",
+        403
+      );
+    }
+
+    const tenantId = req.user!.tenantId;
+    const data = { ...body, tenantId };
+    return await this.userService.signUp(data);
+  });
+}
   
 }

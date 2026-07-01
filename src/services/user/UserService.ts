@@ -28,41 +28,30 @@ export class UserService {
   ) { }
 
 
- public async register(
+public async register(
     dto: RegisterDto
 ): Promise<ResponseRegisterDto> {
-
+//new tenant and user creation with role assignment in a single transaction
     return await sequelize.transaction(async (transaction) => {
 
         // ১. Tenant Validation
         const tenantExist = await this.tenantRepo.findByName(dto.companyName);
-
         if (tenantExist) {
-            throw new UserFriendlyException(
-                "Tenant already exists",
-                400
-            );
+            throw new UserFriendlyException("Tenant already exists", 400);
         }
+
+        // ২. User Validation (Email check)
         const userExist = await this.userRepo.findByEmail(dto.email);
-
         if (userExist) {
-            throw new UserFriendlyException(
-                "User with this email already exists",
-                409
-            );
+            throw new UserFriendlyException("User with this email already exists", 409);
         }
 
-        // ৩. Role Validation
-        const role = await this.roleRepo.findByName(dto.roleName);
-
+        //  Role Validation 
+        const role = await this.roleRepo.findByName('Head');
         if (!role) {
-            throw new UserFriendlyException(
-                "Role not found",
-                404
-            );
+            throw new UserFriendlyException("System Error: 'Head' role not configured", 500);
         }
 
-        
         const hash = await bcrypt.hash(dto.password, 10);
 
         //  Create Tenant
@@ -86,14 +75,10 @@ export class UserService {
             { transaction }
         );
 
-        //  Assign Role
-        await user.$add(
-            "roles",
-            role,
-            { transaction }
-        );
+        //  Assign Role 
+        await user.$add("roles", role, { transaction });
 
-        // Fetch User with Role for Response
+        // ৭. Fetch User with Role for Response
         const userWithRole = await User.findByPk(
             user.id,
             {
@@ -102,23 +87,12 @@ export class UserService {
             }
         );
 
-        // Return Mapped Data
+        //  Return Mapped Data
         return {
-            tenant: mapper.map(
-                tenant,
-                Tenant,
-                TenantResponseDto
-            ),
-
-            user: mapper.map(
-                userWithRole,
-                User,
-                ResponseUserDto
-            )
+            tenant: mapper.map(tenant, Tenant, TenantResponseDto),
+            user: mapper.map(userWithRole, User, ResponseUserDto)
         };
-
     });
-
 }
   /**
    * Create a new user
@@ -254,9 +228,7 @@ export class UserService {
   /**
    * Get users by tenant
    */
-  /**
-   * Get users by tenant
-   */
+
  public async getUsersByTenant(
     tenantId: number,
     currentUser: { userId: number; tenantId: number; roles: string[] }
@@ -296,34 +268,38 @@ export class UserService {
     return mappedUsers;
   }
 
-  /**
-   * Authenticate user (for login)
-   */
 
-  // public async authenticateUser(email: string, password: string): Promise<any> {
-  //   if (!email || !password) {
-  //     throw new UserFriendlyException("Email and password are required", 400);
-  //   }
+// public async getUsersByTenant(
+//   tenantId: number,
+//   currentUser: { userId: number; tenantId: number; roles: string[] }
+// ): Promise<ResponseUserDto[]> {
 
-  //   const user = await this.userRepo.findByEmailWithPassword(email);
+//   if (!tenantId || tenantId <= 0) {
+//     throw new UserFriendlyException("Invalid tenant ID", 400);
+//   }
 
-  //   if (!user) {
-  //     throw new UserFriendlyException("Invalid email or password", 401);
-  //   }
+  
+//   if (!currentUser.roles.includes("Head")) {
+//     throw new UserFriendlyException(
+//       "Access Denied: Only Tenant Head can view these users",
+//       403
+//     );
+//   }
 
-  //   // Compare password
-  //   const isPasswordValid = await bcrypt.compare(password, user.password);
 
-  //   if (!isPasswordValid) {
-  //     throw new UserFriendlyException("Invalid email or password", 401);
-  //   }
+//   if (tenantId !== currentUser.tenantId) {
+//     throw new UserFriendlyException(
+//       "Access Denied: You can only view users of your own organization",
+//       403
+//     );
+//   }
 
-  //   // Return user without password
-  //   const { password: _, ...userWithoutPassword } = user.toJSON(); //password field- extract and store  _ variable
-  //   return userWithoutPassword;
+ 
+//   const users = await this.userRepo.findByTenantId(tenantId);
+//  console.log(users)
+//   return mapper.mapArray(users, User, ResponseUserDto);
+// }
 
-  //   return user;
-  // }
 
   // ==================================================================================
 
@@ -350,7 +326,7 @@ export class UserService {
     if (!user) {
       throw new UserFriendlyException("Invalid email or password", 401);
     }
-
+   
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -384,47 +360,52 @@ export class UserService {
   // signUp
   // -----------
 
-  public async signUp(data: signUpDto & { tenantId: number }): Promise<{ token: string; user: ResponseUserDto }> {
-    try {
-      UserValidator.validateSignUp(data);
-    } catch (validation: any) {
-      throw new UserFriendlyException(validation.message, 400);
-    }
-    
-    const existingUser = await this.userRepo.findByEmail(data.email);
-    if (existingUser) {
-      throw new UserFriendlyException("User mail already exists");
-    }
+  // services/user/UserService.ts
 
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(data.password, saltRounds);
+public async signUp(
+  data: signUpDto & { tenantId: number; roleName: string } 
+): Promise<{ token: string; user: ResponseUserDto }> {
+  try {
+    UserValidator.validateSignUp(data);
+  } catch (validation: any) {
+    throw new UserFriendlyException(validation.message, 400);
+  }
 
-    const existingTenantUsers = await this.userRepo.findByTenantId(data.tenantId);
-    
-    const roleName = existingTenantUsers.length === 0 ? 'Head' : 'User';
+  const existingUser = await this.userRepo.findByEmail(data.email);
+  if (existingUser) {
+    throw new UserFriendlyException("User mail already exists", 409);
+  }
 
-    const newUser = await this.userRepo.create({
-      ...data,
-      password: hashedPassword
-    });
-
-    const roleToAssign = await this.roleRepo.findByName(roleName);
-
-    if (roleToAssign) {
-      await this.userRepo.assignRole(newUser.id, roleToAssign.id);
-      newUser.roles = [roleToAssign as any]; 
-    }
+  const saltRounds = 10;
+  const hashedPassword = await bcrypt.hash(data.password, saltRounds);
 
   
-    const token = JwtUtility.generateToken({
-      userId: newUser.id,
-      tenantId: newUser.tenantId,
-      roles: [roleName] 
-    });
+  const newUser = await this.userRepo.create({
+    ...data,
+    password: hashedPassword
+  });
 
-    const mappedUser = mapper.map(newUser, User, ResponseUserDto);
-    await redisClient.del(`tenant:${data.tenantId}:users`); 
-    console.log(`Cache cleared for tenant ${data.tenantId} due to new signup!`);
-    return { token, user: mappedUser };
+  
+  const roleToAssign = await this.roleRepo.findByName(data.roleName);
+  if (!roleToAssign) {
+    throw new UserFriendlyException(`Role "${data.roleName}" not found`, 404);
   }
+
+  await this.userRepo.assignRole(newUser.id, roleToAssign.id);
+  newUser.roles = [roleToAssign as any];
+
+  
+  const token = JwtUtility.generateToken({
+    userId: newUser.id,
+    tenantId: newUser.tenantId,
+    roles: [data.roleName]
+  });
+
+  const mappedUser = mapper.map(newUser, User, ResponseUserDto);
+  
+  // ক্যাশ ইনভ্যালিড
+  await redisClient.del(`tenant:${data.tenantId}:users`);
+
+  return { token, user: mappedUser };
+}
 }

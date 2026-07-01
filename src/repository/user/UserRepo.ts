@@ -70,16 +70,12 @@ export class UserRepo extends BaseRepo<User> {
   /**
    * Find users by tenant
    */
-  public async findByTenantId(tenantId: number) {
-    try {
-      return await User.findAll({
-        where: { tenantId },
-        order: [['createdAt', 'DESC']],
-        attributes: { exclude: ['password'] }
-      });
-    } catch (error) {
-      throw new Error(`Failed to fetch users for tenant ${tenantId}`);
-    }
+   public async findByTenantId(tenantId: number): Promise<User[]> {
+    return await this.model.findAll({
+      where: { tenantId },
+      include: [Role], 
+      order: [['createdAt', 'DESC']]
+    });
   }
 
 }
