@@ -1752,7 +1752,7 @@
 				]
 			}
 		},
-		"/payment/history/{tenantId}": {
+		"/payment/history": {
 			"get": {
 				"operationId": "GetHistory",
 				"responses": {
@@ -1771,20 +1771,10 @@
 					"Payment"
 				],
 				"security": [],
-				"parameters": [
-					{
-						"in": "path",
-						"name": "tenantId",
-						"required": true,
-						"schema": {
-							"format": "double",
-							"type": "number"
-						}
-					}
-				]
+				"parameters": []
 			}
 		},
-		"/payment/subscription/{tenantId}": {
+		"/payment/subscription": {
 			"get": {
 				"operationId": "GetSubscription",
 				"responses": {
@@ -1803,17 +1793,7 @@
 					"Payment"
 				],
 				"security": [],
-				"parameters": [
-					{
-						"in": "path",
-						"name": "tenantId",
-						"required": true,
-						"schema": {
-							"format": "double",
-							"type": "number"
-						}
-					}
-				]
+				"parameters": []
 			}
 		},
 		"/payment/checkout": {

@@ -31,7 +31,7 @@ app.use(express.urlencoded({ extended: true }));
 // ============================================================================
 // Swagger UI Setup
 // ============================================================================
-app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.use("/docs-swagger", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // ============================================================================
 // API Routes Setup
@@ -60,7 +60,7 @@ async function startServer() {
 
     app.listen(PORT, () => {
       console.log(`Server running at http://localhost:${PORT}`);
-      console.log(`Swagger Docs available at http://localhost:${PORT}/docs`);
+      console.log(`Swagger Docs available at http://localhost:${PORT}/docs-swagger`);
     });
 
   } catch (error) {

@@ -1,6 +1,7 @@
-import { Body, Controller, Post, Route, Tags, Header, Get, Path, Request } from "tsoa";
+import { Body, Controller, Post, Route, Tags, Header, Get, Request } from "tsoa";
 import { PaymentService } from "../../services/payment/PaymentService";
 import { ResponseDto } from "../../dtos/common/ResponseDto";
+import { AuthRequest } from "../../middlewares/authMiddleware";
 
 interface CheckoutRequest {
   editionId: number;
@@ -14,40 +15,43 @@ interface CheckoutRequest {
 export class PaymentController extends Controller {
   private paymentService = new PaymentService();
 
-// ==========================================
-  // Get Payment History Endpoint
   // ==========================================
-  @Get("history/{tenantId}")
+  // 📜 Get Payment History (authenticated user's tenant)
+  // ==========================================
+  @Get("history")
   public async getHistory(
-    @Path() tenantId: number
+    @Request() req: AuthRequest
   ): Promise<ResponseDto<any>> {
     return await ResponseDto.ReturnResult(async () => {
+      const tenantId = req.user!.tenantId;
       return await this.paymentService.getPaymentHistory(tenantId);
     });
   }
 
   // ==========================================
-  // Get Active Subscription Endpoint
+  // 📦 Get Active Subscription (authenticated user's tenant)
   // ==========================================
-  @Get("subscription/{tenantId}")
+  @Get("subscription")
   public async getSubscription(
-    @Path() tenantId: number
+    @Request() req: AuthRequest
   ): Promise<ResponseDto<any>> {
     return await ResponseDto.ReturnResult(async () => {
+      const tenantId = req.user!.tenantId;
       return await this.paymentService.getActiveSubscription(tenantId);
     });
   }
 
-@Post("checkout")
+  // ==========================================
+  // 🛒 Create Checkout Session
+  // ==========================================
+  @Post("checkout")
   public async createCheckout(
-    @Request() req: any, 
+    @Request() req: AuthRequest,
     @Body() body: CheckoutRequest
   ): Promise<ResponseDto<{ checkoutUrl: string } | null>> {
     return await ResponseDto.ReturnResult(async () => {
-      
-      
-      const userId = req.user.userId;
-      const tenantId = req.user.tenantId;
+      const userId = req.user!.userId;
+      const tenantId = req.user!.tenantId;
 
       const checkoutUrl = await this.paymentService.createCheckoutSession(
         userId,
@@ -61,10 +65,13 @@ export class PaymentController extends Controller {
     });
   }
 
+  // ==========================================
+  // 🪝 Stripe Webhook (no auth)
+  // ==========================================
   @Post("webhook")
   public async handleStripeWebhook(
     @Header("stripe-signature") signature: string,
-    @Body() rawBody: any // Express.raw parsed buffer direct inject hobe runtime dynamic context middleware theke
+    @Body() rawBody: any
   ): Promise<void> {
     await this.paymentService.handleWebhook(rawBody, signature);
     this.setStatus(200);

@@ -16,7 +16,7 @@ export interface ITenantEditionAttribute {
   editionId: number;
   billingCycle: "weekly" | "monthly" | "yearly";
   status: "pending" | "active" | "cancelled" | "expired";
-  stripeSubscriptionId?: string; // 🌟 শুধুমাত্র এটি থাকবে
+  stripeSubscriptionId?: string;
   startDate?: Date;
   endDate?: Date;
   createdBy: number;

@@ -1,36 +1,31 @@
 import Stripe from "stripe";
-import TenantEdition from "../../db/models/TenantEdition";
-import Tenant from "../../db/models/Tenant";
-import Edition from "../../db/models/Edition";
-import PaymentHistory from "../../db/models/PaymentHistory";
-import { PaymentHistoryRepo } from "../../repository/payment/PaymentHistoryRepo";
+import { PaymentRepo } from "../../repository/payment/PaymentRepo";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
-import { Op } from "sequelize/lib/operators";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: "2023-10-16" as any, 
 });
 
 export class PaymentService {
-  private paymentHistoryRepo = new PaymentHistoryRepo();
+  private repo = new PaymentRepo();
 
-
+  /**
+   * Get payment history for a tenant
+   */
   public async getPaymentHistory(tenantId: number): Promise<any> {
-    const history = await PaymentHistory.findAll({
-      where: { tenantId },
-      order: [['createdAt', 'DESC']]
-    });
-    return history;
+    return await this.repo.getPaymentHistoryByTenant(tenantId);
   }
 
-
+  /**
+   * Get active subscription for a tenant
+   */
   public async getActiveSubscription(tenantId: number): Promise<any> {
-    const subscription = await TenantEdition.findOne({
-      where: { tenantId, status: "active" }
-    });
-    return subscription;
+    return await this.repo.findActiveSubscription(tenantId);
   }
 
+  /**
+   * Create a Stripe Checkout Session for one-time payment
+   */
   public async createCheckoutSession(
     userId: number,
     tenantId: number,
@@ -39,33 +34,23 @@ export class PaymentService {
     successUrl: string,
     cancelUrl: string
   ): Promise<string> {
-
-    // 1. Fetch Tenant & Edition details
-    const tenant = await Tenant.findByPk(tenantId);
-    const edition = await Edition.findByPk(editionId);
+    // 1. Fetch tenant & edition
+    const tenant = await this.repo.findTenantById(tenantId);
+    const edition = await this.repo.findEditionById(editionId);
 
     if (!tenant) throw new UserFriendlyException("Tenant not found", 404);
     if (!edition) throw new UserFriendlyException("Edition not found", 404);
 
-    const existingSubscription = await TenantEdition.findOne({
-  where: {
-    tenantId,
-    editionId,
-    status: "active",
-    endDate: {
-      [Op.gt]: new Date(),
-    },
-  },
-});
+    // 2. Check if an active subscription already exists for this edition
+    const existing = await this.repo.findActiveSubscription(tenantId, editionId);
+    if (existing) {
+      throw new UserFriendlyException(
+        "You already have an active subscription for this edition.",
+        400
+      );
+    }
 
-if (existingSubscription) {
-  throw new UserFriendlyException(
-    "You already have an active subscription for this edition.",
-    400
-  );
-}
-
-    // 2. Determine price based on billing cycle
+    // 3. Determine price based on billing cycle
     let amount = 0;
     if (billingCycle === "weekly") amount = edition.weeklyPrice;
     else if (billingCycle === "monthly") amount = edition.monthlyPrice;
@@ -73,7 +58,7 @@ if (existingSubscription) {
 
     if (amount <= 0) throw new UserFriendlyException("Invalid price configuration", 400);
 
-    // 3. Create Stripe Customer if not exists
+    // 4. Create Stripe Customer if not exists
     let stripeCustomerId = tenant.stripeCustomerId;
     if (!stripeCustomerId) {
       const customer = await stripe.customers.create({
@@ -81,11 +66,10 @@ if (existingSubscription) {
         metadata: { tenantId: tenantId.toString() },
       });
       stripeCustomerId = customer.id;
-      tenant.stripeCustomerId = stripeCustomerId;
-      await tenant.save();
+      await this.repo.updateTenantStripeCustomerId(tenantId, stripeCustomerId);
     }
 
-    // 4. Create Stripe Checkout Session
+    // 5. Create Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({
       customer: stripeCustomerId,
       payment_method_types: ["card"],
@@ -96,12 +80,12 @@ if (existingSubscription) {
             product_data: {
               name: `${edition.name} Edition - ${billingCycle.toUpperCase()}`,
             },
-            unit_amount: Math.round(amount * 100), // Stripe takes amounts in cents
+            unit_amount: Math.round(amount * 100), // cents
           },
           quantity: 1,
         },
       ],
-      mode: "payment", // "subscription" use korle direct stripe recurring handle kore, simple one-time processing er jonno "payment" safe
+      mode: "payment",
       success_url: successUrl,
       cancel_url: cancelUrl,
       metadata: {
@@ -112,8 +96,8 @@ if (existingSubscription) {
       },
     });
 
-    // 5. Initialize PaymentHistory record as pending
-    await PaymentHistory.create({
+    // 6. Create pending payment history record
+    await this.repo.createPaymentHistory({
       tenantId,
       editionId,
       amount,
@@ -122,10 +106,13 @@ if (existingSubscription) {
       stripeCheckoutSessionId: session.id,
     });
 
-    // 6. Return the raw Stripe Checkout Session URL
+    // 7. Return the Stripe Checkout URL
     return session.url!;
   }
 
+  /**
+   * Handle Stripe webhook events
+   */
   public async handleWebhook(rawBody: Buffer, signature: string): Promise<void> {
     let event: Stripe.Event;
 
@@ -136,14 +123,13 @@ if (existingSubscription) {
         process.env.STRIPE_WEBHOOK_SECRET as string
       );
     } catch (err: any) {
-      throw new UserFriendlyException(`Webhook Signature verification failed: ${err.message}`, 400);
+      throw new UserFriendlyException(`Webhook signature verification failed: ${err.message}`, 400);
     }
 
-    // Handle checkout.session.completed event
+    // Only handle checkout.session.completed
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
       const metadata = session.metadata;
-
       if (!metadata) return;
 
       const tenantId = parseInt(metadata.tenantId!);
@@ -151,33 +137,30 @@ if (existingSubscription) {
       const billingCycle = metadata.billingCycle as "weekly" | "monthly" | "yearly";
       const userId = parseInt(metadata.userId!);
 
-      // Find tracking payment history record
-      const paymentHistory = await this.paymentHistoryRepo.findBySessionId(session.id);
+      // Update PaymentHistory to success
+      const paymentHistory = await this.repo.findPaymentBySessionId(session.id);
       if (paymentHistory) {
-        paymentHistory.paymentStatus = "success";
-        paymentHistory.stripePaymentIntentId = session.payment_intent as string;
-        await paymentHistory.save();
+        await this.repo.updatePaymentHistory(paymentHistory.id, {
+          paymentStatus: "success",
+          stripePaymentIntentId: session.payment_intent as string,
+        });
       }
 
-      // Calculate Subscription end dates dynamically
+      // Calculate subscription start and end dates
       const startDate = new Date();
       const endDate = new Date();
       if (billingCycle === "weekly") endDate.setDate(startDate.getDate() + 7);
       else if (billingCycle === "monthly") endDate.setMonth(startDate.getMonth() + 1);
       else if (billingCycle === "yearly") endDate.setFullYear(startDate.getFullYear() + 1);
 
-      // Create or Update Active Tenant Subscription State
-      const existingSubscription = await TenantEdition.findOne({
-        where: { tenantId, status: "active" },
-      });
-
-      if (existingSubscription) {
-        // Soft expire or disable the old subscription record if switching plans
-        existingSubscription.status = "expired";
-        await existingSubscription.save();
+      // Expire any existing active subscriptions for this tenant
+      const activeSubs = await this.repo.findAllActiveSubscriptionsByTenant(tenantId);
+      for (const sub of activeSubs) {
+        await this.repo.updateTenantEditionStatus(sub.id, "expired");
       }
 
-      await TenantEdition.create({
+      // Create new active subscription
+      await this.repo.createTenantEdition({
         tenantId,
         editionId,
         billingCycle,
@@ -187,7 +170,7 @@ if (existingSubscription) {
         createdBy: userId,
       });
 
-      console.log(` Webhook verified: Subscription activated & history stored for Tenant: ${tenantId}`);
+      console.log(` Webhook: Subscription activated for Tenant ${tenantId}`);
     }
   }
 }

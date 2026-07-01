@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import express from "express";
 import { PaymentController } from "../../controllers/payment/PaymentController";
-import { authMiddleware } from "../../middlewares/authMiddleware";
+import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
 
 export class PaymentRoute {
   public router: Router;
@@ -14,21 +14,15 @@ export class PaymentRoute {
   }
 
   private setupRoutes(): void {
-    
     // ==========================================
-    // 📜 Get Payment History Route
+    // 📜 Get Payment History (authenticated)
     // ==========================================
     this.router.get(
-      "/history/:tenantId",
-      authMiddleware, 
-      async (req: any, res: Response) => {
+      "/history",
+      authMiddleware,
+      async (req: AuthRequest, res: Response) => {
         try {
-          
-          const tenantId = parseInt(req.params.tenantId);
-          
-          
-          const result = await this.controller.getHistory(tenantId);
-          
+          const result = await this.controller.getHistory(req);
           const statusCode = result.StatusCode || (result.Success ? 200 : 400);
           res.status(statusCode).json(result);
         } catch (error: any) {
@@ -38,17 +32,14 @@ export class PaymentRoute {
     );
 
     // ==========================================
-    // 📦 Get Active Subscription Route
+    // 📦 Get Active Subscription (authenticated)
     // ==========================================
     this.router.get(
-      "/subscription/:tenantId",
+      "/subscription",
       authMiddleware,
-      async (req: any, res: Response) => {
+      async (req: AuthRequest, res: Response) => {
         try {
-          const tenantId = parseInt(req.params.tenantId);
-          
-          const result = await this.controller.getSubscription(tenantId);
-          
+          const result = await this.controller.getSubscription(req);
           const statusCode = result.StatusCode || (result.Success ? 200 : 400);
           res.status(statusCode).json(result);
         } catch (error: any) {
@@ -56,16 +47,17 @@ export class PaymentRoute {
         }
       }
     );
+
     // ==========================================
-    // 🛒 Checkout Route
+    // 🛒 Create Checkout (authenticated)
     // ==========================================
     this.router.post(
       "/checkout",
-      authMiddleware, 
-      async (req: any, res: Response) => { 
+      authMiddleware,
+      express.json(), // যদি body parser needed হয়
+      async (req: AuthRequest, res: Response) => {
         try {
           const result = await this.controller.createCheckout(req, req.body);
-          
           const statusCode = result.StatusCode || (result.Success ? 200 : 400);
           res.status(statusCode).json(result);
         } catch (error: any) {
@@ -75,25 +67,19 @@ export class PaymentRoute {
     );
 
     // ==========================================
-    // 🪝 Webhook Route
+    // 🪝 Webhook (no auth, raw body required)
     // ==========================================
     this.router.post(
       "/webhook",
-    // Express middleware to parse raw body for Stripe webhook signature verification
-      express.raw({ type: 'application/json' }), 
+      express.raw({ type: "application/json" }),
       async (req: Request, res: Response) => {
         try {
-          // fixed: Webhook signature verification and raw body handling
           const signature = req.headers["stripe-signature"] as string;
-          
           await this.controller.handleStripeWebhook(signature, req.body);
-          
-          // fixed: Explicitly send a response to Stripe to acknowledge receipt of the webhook
           res.status(200).send("Webhook received successfully");
         } catch (error: any) {
           console.error("Webhook Error:", error.message);
-          //  fixed: Send a 400 response to Stripe if signature verification fails
-          res.status(400).send(`Webhook Error: ${error.message}`); 
+          res.status(400).send(`Webhook Error: ${error.message}`);
         }
       }
     );
