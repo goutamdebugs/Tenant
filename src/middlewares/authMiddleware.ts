@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { JwtPayload } from "jsonwebtoken";
 import { UserFriendlyException } from "../dtos/common/UserFriendlyException";
-import { JwtUtility } from "../shared/JwtUtility"; // Your JwtUtility import
+import { JwtUtility } from "../shared/JwtUtility";
 
 export interface CustomJwtPayload extends JwtPayload {
     userId: number;
@@ -25,8 +25,9 @@ export const authMiddleware = (
     try {
         const authHeader = req.headers.authorization;
 
+        // Check if the authorization header exists and has the correct format
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            throw new UserFriendlyException("Header is missing", 401);
+            throw new UserFriendlyException("Authorization header is missing or invalid", 401);
         }
 
         const token = authHeader.split(" ")[1];
@@ -34,13 +35,15 @@ export const authMiddleware = (
             throw new UserFriendlyException("Token is missing", 401);
         }
 
-        // Use your centralized JwtUtility to verify the token
+        // Decode and verify the token using the centralized utility
         const decoded = JwtUtility.verifyToken(token) as CustomJwtPayload;
 
-        if (!decoded || !decoded.userId || !decoded.tenantId) {
-            throw new UserFriendlyException("Unauthorized user", 401);
+        // Validate the payload. Checked tenantId against undefined to allow '0' if such ID exists
+        if (!decoded || !decoded.userId || decoded.tenantId === undefined) {
+            throw new UserFriendlyException("Unauthorized access: Invalid token payload", 401);
         }
 
+        // Attach the decoded user data to the request object for downstream controllers
         req.user = {
             userId: decoded.userId,
             tenantId: decoded.tenantId,
@@ -49,12 +52,18 @@ export const authMiddleware = (
 
         next();
 
-    } catch (error) {
-        console.error(" Auth Middleware Real Error:", error);
+    } catch (error: any) {
+        console.error("Auth Middleware Error:", error.message);
+        
+        // Return a standard response matching the global ResponseDto structure
         res.status(401).json({
-            success: false,
-            error: "Unauthorized: Invalid or missing token"
+            Success: false,
+            Result: null,
+            Error: error.message || "Unauthorized: Invalid or expired token",
+            UnAuthorizedRequest: true,
+            StatusCode: 401
         });
+        
         return;
     }
 };

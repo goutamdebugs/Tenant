@@ -24,7 +24,7 @@ export class UserService {
   constructor(
     private userRepo: UserRepo = new UserRepo(),
     private roleRepo: RoleRepo = new RoleRepo(),
-      private tenantRepo=new TenantRepo()
+      private tenantRepo : TenantRepo=new TenantRepo()
   ) { }
 
 
@@ -328,6 +328,8 @@ export class UserService {
   // ==================================================================================
 
  public async authenticateUser(
+
+    tenantName: string,
     email: string,
     password: string
   ): Promise<{
@@ -335,10 +337,14 @@ export class UserService {
     user: ResponseUserDto;
   }> {
 
-    if (!email || !password) {
-      throw new UserFriendlyException("Email and password are required", 400);
+    if (!tenantName || !email || !password) {
+      throw new UserFriendlyException("Tenant name, email, and password are required", 400);
     }
-
+    const tenant = await this.tenantRepo.findByName(tenantName);
+    // console.log(tenant)
+    if (!tenant) {
+      throw new UserFriendlyException("Tenant not found", 404);
+    }
     const user = await this.userRepo.findByEmailWithPassword(email);
     // console.log(user)
     if (!user) {

@@ -218,9 +218,10 @@ private setupLoginRoute(): void {
   this.router.post("/login", async (req, res) => {
     try {
 
-      const { email, password } = req.body;
+      const { tenantName, email, password } = req.body;
 
       const result = await this.controller.login({
+        tenantName,
         email,
         password
       });

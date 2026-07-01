@@ -89,15 +89,22 @@ public async register(
     );
   }
 
-  // Login Authentication
+ // Login Authentication
   @Post("login")
   public async login(
-  @Body() requestBody: LoginDto
-): Promise<ResponseDto<{ token: string; user: ResponseUserDto } | null>> {
-  return await ResponseDto.ReturnResult(() =>
-    this.userService.authenticateUser(requestBody.email, requestBody.password)
-  );
-}
+    @Body() requestBody: LoginDto
+  ): Promise<ResponseDto<{ token: string; user: ResponseUserDto } | null>> {
+    
+    return await ResponseDto.ReturnResult(async () => {
+    
+      return await this.userService.authenticateUser(
+        requestBody.tenantName, 
+        requestBody.email, 
+        requestBody.password
+      );
+    });
+    
+  }
 
  @Post("signup")
   public async signup(
