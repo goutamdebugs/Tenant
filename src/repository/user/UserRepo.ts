@@ -66,6 +66,20 @@ export class UserRepo extends BaseRepo<User> {
 
   // ========================
   // =============================================
+  //  Pagination Support
+  public async findByTenantIdWithPagination(
+    tenantId: number,
+    limit: number,
+    offset: number
+  ): Promise<User[]> {
+    return await this.model.findAll({
+      where: { tenantId },
+      include: [Role],
+      limit,
+      offset,
+      order: [['createdAt', 'DESC']]
+    });
+  }
   // =============================================
   /**
    * Find users by tenant

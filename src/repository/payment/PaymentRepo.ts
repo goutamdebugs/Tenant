@@ -1,10 +1,10 @@
 // src/repository/payment/PaymentRepo.ts
-
 import { Op } from "sequelize";
 import Tenant from "../../db/models/Tenant";
 import Edition from "../../db/models/Edition";
 import PaymentHistory from "../../db/models/PaymentHistory";
 import TenantEdition from "../../db/models/TenantEdition";
+import { ITenantEditionAttribute } from "../../db/models/TenantEdition";
 
 export class PaymentRepo {
   // ---------- Tenant ----------
@@ -54,6 +54,8 @@ export class PaymentRepo {
   }
 
   // ---------- TenantEdition (Subscription) ----------
+  
+  
   async findActiveSubscription(tenantId: number, editionId?: number): Promise<TenantEdition | null> {
     const where: any = {
       tenantId,
@@ -61,9 +63,19 @@ export class PaymentRepo {
       endDate: { [Op.gt]: new Date() },
     };
     if (editionId) where.editionId = editionId;
-    return await TenantEdition.findOne({ where });
+    
+    return await TenantEdition.findOne({
+      where,
+      include: [
+        {
+          model: Edition,
+          attributes: ['id', 'name', 'monthlyPrice', 'yearlyPrice'] // 👈 দরকারি fields
+        }
+      ]
+    });
   }
 
+  
   async findAllActiveSubscriptionsByTenant(tenantId: number): Promise<TenantEdition[]> {
     return await TenantEdition.findAll({
       where: {
@@ -71,6 +83,12 @@ export class PaymentRepo {
         status: "active",
         endDate: { [Op.gt]: new Date() },
       },
+      include: [
+        {
+          model: Edition, 
+          attributes: ['id', 'name', 'monthlyPrice', 'yearlyPrice']
+        }
+      ]
     });
   }
 
@@ -86,7 +104,6 @@ export class PaymentRepo {
     return await TenantEdition.create(data);
   }
 
-  
   async updateTenantEditionStatus(
     id: number, 
     status: "pending" | "active" | "cancelled" | "expired"

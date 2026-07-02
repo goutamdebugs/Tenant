@@ -2,12 +2,33 @@ import Stripe from "stripe";
 import { PaymentRepo } from "../../repository/payment/PaymentRepo";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
 
+// 🔐 Secret key loaded from environment variable (never hardcoded)
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: "2023-10-16" as any, 
 });
 
 export class PaymentService {
   private repo = new PaymentRepo();
+
+
+  public async getActiveSubscription(tenantId: number): Promise<any> {
+  const subscription = await this.repo.findActiveSubscription(tenantId);
+  
+  if (!subscription) return null;
+
+  return {
+    id: subscription.id,
+    tenantId: subscription.tenantId,
+    editionId: subscription.editionId,
+    editionName: subscription.edition?.name || 'Unknown', 
+    billingCycle: subscription.billingCycle,
+    status: subscription.status,
+    startDate: subscription.startDate,
+    endDate: subscription.endDate,
+    createdAt: subscription.createdAt,
+    updatedAt: subscription.updatedAt
+  };
+}
 
   /**
    * Get payment history for a tenant
@@ -19,9 +40,9 @@ export class PaymentService {
   /**
    * Get active subscription for a tenant
    */
-  public async getActiveSubscription(tenantId: number): Promise<any> {
-    return await this.repo.findActiveSubscription(tenantId);
-  }
+  // public async getActiveSubscription(tenantId: number): Promise<any> {
+  //   return await this.repo.findActiveSubscription(tenantId);
+  // }
 
   /**
    * Create a Stripe Checkout Session for one-time payment
@@ -120,7 +141,7 @@ export class PaymentService {
       event = stripe.webhooks.constructEvent(
         rawBody,
         signature,
-        process.env.STRIPE_WEBHOOK_SECRET as string
+        process.env.STRIPE_WEBHOOK_SECRET as string   // 🔐 Webhook secret from env
       );
     } catch (err: any) {
       throw new UserFriendlyException(`Webhook signature verification failed: ${err.message}`, 400);

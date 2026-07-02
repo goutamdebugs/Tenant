@@ -3,6 +3,7 @@ import { UserController } from "../../controllers/user/UserController";
 import { CreateUserDto } from "../../dtos/user/CreateUserDto";
 import { UpdateUserDto } from "../../dtos/user/UpdateUserDto";
 import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
+
 export class UserRoute {
   public router: express.Router;
   private controller: UserController;
@@ -14,45 +15,37 @@ export class UserRoute {
   }
 
   private initializeRoutes(): void {
-  this.setupCreateRoute();
-  this.setupGetAllRoute();
-  this.setupGetByIdRoute();
-  this.setupGetUsersByTenantRoute();
-  this.setupLoginRoute();
-  this.setupUpdateRoute();
-  this.setupDeleteRoute();
-  this.setupSignUpRoute(),
-  this.setupRegisterRoute()
-}
+    this.setupRegisterRoute();
+    this.setupCreateUserWithTenantRoute();
+    this.setupGetAllUsersRoute();
+    this.setupGetUserByIdRoute();
+    this.setupUpdateUserRoute();
+    this.setupDeleteUserRoute();
+    this.setupGetUsersByTenantRoute();
+    this.setupLoginRoute();
+    this.setupSignUpRoute();
+  }
 
-private setupRegisterRoute(): void {
-  this.router.post("/register", async (req: Request, res: Response) => {
-    try {
+  private setupRegisterRoute(): void {
+    this.router.post("/register", async (req: Request, res: Response) => {
+      try {
+        const result = await this.controller.register(req.body);
+        res.status(201).json(result);
+      } catch (error: any) {
+        const status = this.controller.getStatus() || 500;
+        res.status(status).json({
+          success: false,
+          error: error.message
+        });
+      }
+    });
+  }
 
-      const result = await this.controller.register(req.body);
-
-      res.status(201).json(result);
-
-    } catch (error: any) {
-
-      const status = this.controller.getStatus() || 500;
-
-      res.status(status).json({
-        success: false,
-        error: error.message
-      });
-
-    }
-  });
-}
-  
-  // POST /users - Create User
-  
-private setupCreateRoute(): void {
-    this.router.post("/", async (req: Request, res: Response) => {
+  private setupCreateUserWithTenantRoute(): void {
+    this.router.post("/createuserwithtenant", async (req: Request, res: Response) => {
       try {
         const dto: CreateUserDto = req.body;
-        const result = await this.controller.createUser(dto);
+        const result = await this.controller.createUserWithTenant(dto);
         
         res.status(201).json({
           success: true,
@@ -69,11 +62,8 @@ private setupCreateRoute(): void {
     });
   }
 
-  
-  // GET /users - Get All Users
-  
-  private setupGetAllRoute(): void {
-    this.router.get("/", async (req: Request, res: Response) => {
+  private setupGetAllUsersRoute(): void {
+    this.router.get("/getallusers", async (req: Request, res: Response) => {
       try {
         const result = await this.controller.getAllUsers();
         
@@ -92,13 +82,9 @@ private setupCreateRoute(): void {
     });
   }
 
-  
-  // GET /users/:id - Get User By ID
-  
-  private setupGetByIdRoute(): void {
-    this.router.get("/:id",authMiddleware, async (req: Request, res: Response) => {
+  private setupGetUserByIdRoute(): void {
+    this.router.get("/getuserbyid/:id", authMiddleware, async (req: Request, res: Response) => {
       try {
-        // Fix: Convert params.id to string and then to number
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
 
@@ -124,13 +110,9 @@ private setupCreateRoute(): void {
     });
   }
 
-  
-  // PUT /users/:id - Update User
-  
-  private setupUpdateRoute(): void {
-    this.router.put("/:id", authMiddleware, async (req: Request, res: Response) => {
+  private setupUpdateUserRoute(): void {
+    this.router.put("/updateuser/:id", authMiddleware, async (req: Request, res: Response) => {
       try {
-        // Fix: Convert params.id to string and then to number
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
 
@@ -159,11 +141,8 @@ private setupCreateRoute(): void {
     });
   }
 
-  
-  // DELETE /users/:id - Delete User
-  
-  private setupDeleteRoute(): void {
-    this.router.delete("/:id", authMiddleware, async (req: Request, res: Response) => {
+  private setupDeleteUserRoute(): void {
+    this.router.delete("/deleteuser/:id", authMiddleware, async (req: Request, res: Response) => {
       try {
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
@@ -185,80 +164,79 @@ private setupCreateRoute(): void {
     });
   }
 
-//GET    /users/tenant/:tenantId
-  //GET    /users/tenant/:tenantId
-// GET /users/tenant/:tenantId
   private setupGetUsersByTenantRoute(): void {
-    this.router.get("/tenant/:tenantId", authMiddleware, async (req: Request, res: Response) => {
-      try {
-        const tenantId = Number(req.params.tenantId);
+    this.router.get(
+      "/getusersbytenant", 
+      authMiddleware,
+      async (req: AuthRequest, res: Response) => {
+        try {
+          const tenantIdHeader = req.headers['x-tenant-id'] as string;
+          
+          if (!tenantIdHeader) {
+            return res.status(400).json({ 
+              success: false, 
+              error: "x-tenant-id header is required" 
+            });
+          }
 
-        if (isNaN(tenantId) || tenantId <= 0) {
-          return res.status(400).json({ success: false, error: "Invalid tenant ID" });
+          const tenantId = parseInt(tenantIdHeader);
+          
+          if (isNaN(tenantId) || tenantId <= 0) {
+            return res.status(400).json({ 
+              success: false, 
+              error: "Valid x-tenant-id header is required" 
+            });
+          }
+
+          const result = await this.controller.getUsersByTenant(
+            req as any, 
+            tenantIdHeader
+          );
+          
+          res.status(result.StatusCode || 200).json(result);
+          
+        } catch (error: any) {
+          res.status(500).json({ 
+            success: false, 
+            error: error.message 
+          });
         }
+      }
+    );
+  }
 
-      
-        const result = await this.controller.getUsersByTenant(tenantId, req);
-
-        
-        const statusCode = result.StatusCode || (result.Success ? 200 : 400);
-        
-      
-        res.status(statusCode).json(result);
-
+  private setupLoginRoute(): void {
+    this.router.post("/login", async (req, res) => {
+      try {
+        const { tenantName, email, password } = req.body;
+        const result = await this.controller.login({
+          tenantName,
+          email,
+          password
+        });
+        res.status(200).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({ success: false, error: error.message });
+        const status = this.controller.getStatus() || 401;
+        res.status(status).json({
+          success: false,
+          error: error.message
+        });
       }
     });
   }
-//POST   /users/login
-private setupLoginRoute(): void {
-  this.router.post("/login", async (req, res) => {
-    try {
 
-      const { tenantName, email, password } = req.body;
-
-      const result = await this.controller.login({
-        tenantName,
-        email,
-        password
-      });
-
-      res.status(200).json(result);
-
-    } catch (error: any) {
-
-      const status =
-        this.controller.getStatus() || 401;
-
-      res.status(status).json({
-        success: false,
-        error: error.message
-      });
-
-    }
-  });
-}
-  
-//POST /user/signup
-
-private setupSignUpRoute():void {
-  // routes/user/UserRoute.ts
-
-this.router.post(
-  "/signup",
-  authMiddleware,
-  async (req: AuthRequest, res: Response) => {
-    try {
-      const result = await this.controller.signUp(req, req.body);
-      res.status(result.StatusCode || 200).json(result);
-    } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message });
-    }
+  private setupSignUpRoute(): void {
+    this.router.post(
+      "/signup",
+      authMiddleware,
+      async (req: AuthRequest, res: Response) => {
+        try {
+          const result = await this.controller.signUp(req, req.body);
+          res.status(result.StatusCode || 200).json(result);
+        } catch (error: any) {
+          res.status(500).json({ success: false, error: error.message });
+        }
+      }
+    );
   }
-);
-}
-
-  
 }

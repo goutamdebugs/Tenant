@@ -4,7 +4,6 @@ import { ResponseDto } from "../../dtos/common/ResponseDto";
 import { 
   Controller, 
   Get, 
-  Path, 
   Route, 
   Tags, 
   Security, 
@@ -21,16 +20,19 @@ export class AnalyticsController extends Controller {
     this.analyticsService = new AnalyticsService();
   }
 
-  @Get("timeline/tenant/{tenantId}")
+  // Route simplified to /timeline
+  @Get("timeline")
   @Security("jwt", ["Head"]) 
   public async getUserTimeline(
-    @Path() tenantId: number,
     @Request() req: ExpressRequest
   ): Promise<ResponseDto<any>> {
     
-    
     return await ResponseDto.ReturnResult(async () => {
       const currentUser = (req as any).user; 
+      
+      // Get tenantId directly from the validated JWT payload
+      const tenantId = currentUser.tenantId;
+      
       const timelineData = await this.analyticsService.getTenantUserTimeline(tenantId, currentUser);
       this.setStatus(200);
       

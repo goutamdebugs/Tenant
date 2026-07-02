@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { AnalyticsController } from "../../controllers/analytics/AnalyticsController";
-import { authMiddleware } from "../../middlewares/authMiddleware"; // Apnar authMiddleware path
+import { authMiddleware } from "../../middlewares/authMiddleware";
 
 export class AnalyticsRoute {
   public router: Router;
@@ -13,11 +13,11 @@ export class AnalyticsRoute {
   }
 
   private setupRoutes(): void {
-    // GET /api/analytics/timeline/tenant/:tenantId
-    this.router.get("/timeline/tenant/:tenantId", authMiddleware, async (req: Request, res: Response) => {
+    // GET /api/analytics/timeline
+    // No tenantId in URL needed anymore as it's extracted from JWT in the controller
+    this.router.get("/timeline", authMiddleware, async (req: Request, res: Response) => {
       try {
-        const tenantId = Number(req.params.tenantId);
-        const result = await this.controller.getUserTimeline(tenantId, req);
+        const result = await this.controller.getUserTimeline(req);
         
         const statusCode = result.StatusCode || (result.Success ? 200 : 400);
         res.status(statusCode).json(result);
