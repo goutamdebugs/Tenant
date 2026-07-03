@@ -1,8 +1,9 @@
-import express, { Request, Response, NextFunction } from "express";
+import express, { Request, Response } from "express";
 import { UserController } from "../../controllers/user/UserController";
 import { CreateUserDto } from "../../dtos/user/CreateUserDto";
 import { UpdateUserDto } from "../../dtos/user/UpdateUserDto";
 import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
+import { auditMiddleware } from "../../middlewares/auditMiddleware";
 
 export class UserRoute {
   public router: express.Router;
@@ -17,12 +18,15 @@ export class UserRoute {
   private initializeRoutes(): void {
     this.setupRegisterRoute();
     this.setupCreateUserWithTenantRoute();
+    this.setupLoginRoute();
+    this.router.use(authMiddleware);
+    this.router.use(auditMiddleware);
     this.setupGetAllUsersRoute();
     this.setupGetUserByIdRoute();
     this.setupUpdateUserRoute();
     this.setupDeleteUserRoute();
     this.setupGetUsersByTenantRoute();
-    this.setupLoginRoute();
+
     this.setupSignUpRoute();
   }
 
@@ -30,13 +34,9 @@ export class UserRoute {
     this.router.post("/register", async (req: Request, res: Response) => {
       try {
         const result = await this.controller.register(req.body);
-        res.status(201).json(result);
+        res.status(result.StatusCode || 201).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message });
       }
     });
   }
@@ -46,18 +46,9 @@ export class UserRoute {
       try {
         const dto: CreateUserDto = req.body;
         const result = await this.controller.createUserWithTenant(dto);
-        
-        res.status(201).json({
-          success: true,
-          data: result,
-          message: "User created successfully"
-        });
+        res.status(result.StatusCode || 201).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message || "Failed to create user"
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message || "Failed to create user" });
       }
     });
   }
@@ -66,140 +57,77 @@ export class UserRoute {
     this.router.get("/getallusers", async (req: Request, res: Response) => {
       try {
         const result = await this.controller.getAllUsers();
-        
-        res.json({
-          success: true,
-          data: result,
-          message: "Users fetched successfully"
-        });
+        res.status(result.StatusCode || 200).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message || "Failed to fetch users"
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message || "Failed to fetch users" });
       }
     });
   }
 
   private setupGetUserByIdRoute(): void {
-    this.router.get("/getuserbyid/:id", authMiddleware, async (req: Request, res: Response) => {
+    this.router.get("/getuserbyid/:id", async (req: Request, res: Response) => {
       try {
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
-
         if (isNaN(id) || id <= 0) {
-          return res.status(400).json({
-            success: false,
-            error: "Invalid ID format. ID must be a positive number"
-          });
+          return res.status(400).json({ Success: false, Error: "Invalid ID format. ID must be a positive number" });
         }
-
         const result = await this.controller.getUserById(id);
-        
-        res.json({
-          data: result
-        });
+        res.status(result.StatusCode || 200).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message || "Failed to fetch user"
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message || "Failed to fetch user" });
       }
     });
   }
 
   private setupUpdateUserRoute(): void {
-    this.router.put("/updateuser/:id", authMiddleware, async (req: Request, res: Response) => {
+    this.router.put("/updateuser/:id", async (req: Request, res: Response) => {
       try {
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
-
         if (isNaN(id) || id <= 0) {
-          return res.status(400).json({
-            success: false,
-            error: "Invalid ID format. ID must be a positive number"
-          });
+          return res.status(400).json({ Success: false, Error: "Invalid ID format. ID must be a positive number" });
         }
-
         const dto: UpdateUserDto = req.body;
         const result = await this.controller.updateUser(id, dto);
-        
-        res.json({
-          success: true,
-          data: result,
-          message: "User updated successfully"
-        });
+        res.status(result.StatusCode || 200).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message || "Failed to update user"
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message || "Failed to update user" });
       }
     });
   }
 
   private setupDeleteUserRoute(): void {
-    this.router.delete("/deleteuser/:id", authMiddleware, async (req: Request, res: Response) => {
+    this.router.delete("/deleteuser/:id", async (req: Request, res: Response) => {
       try {
         const idParam = req.params.id;
         const id = typeof idParam === 'string' ? parseInt(idParam, 10) : NaN;
-
         if (isNaN(id) || id <= 0) {
-          return res.status(400).json({ success: false, error: "Invalid ID format" });
+          return res.status(400).json({ Success: false, Error: "Invalid ID format" });
         }
-
-        const result = await this.controller.deleteUser(id, req); 
-        
-        res.json({ success: true, data: result, message: "User deleted successfully" });
+        const result = await this.controller.deleteUser(id, req);
+        res.status(result.StatusCode || 200).json(result);
       } catch (error: any) {
-        const status = this.controller.getStatus() || 500;
-        res.status(status).json({
-          success: false,
-          error: error.message || "Failed to delete user"
-        });
+        res.status(error.statusCode || 500).json({ Success: false, Error: error.message || "Failed to delete user" });
       }
     });
   }
 
   private setupGetUsersByTenantRoute(): void {
     this.router.get(
-      "/getusersbytenant", 
-      authMiddleware,
+      "/getusersbytenant",
       async (req: AuthRequest, res: Response) => {
         try {
           const tenantIdHeader = req.headers['x-tenant-id'] as string;
-          
-          if (!tenantIdHeader) {
-            return res.status(400).json({ 
-              success: false, 
-              error: "x-tenant-id header is required" 
-            });
-          }
+          if (!tenantIdHeader) return res.status(400).json({ Success: false, Error: "x-tenant-id header is required" });
 
           const tenantId = parseInt(tenantIdHeader);
-          
-          if (isNaN(tenantId) || tenantId <= 0) {
-            return res.status(400).json({ 
-              success: false, 
-              error: "Valid x-tenant-id header is required" 
-            });
-          }
+          if (isNaN(tenantId) || tenantId <= 0) return res.status(400).json({ Success: false, Error: "Valid x-tenant-id header is required" });
 
-          const result = await this.controller.getUsersByTenant(
-            req as any, 
-            tenantIdHeader
-          );
-          
+          const result = await this.controller.getUsersByTenant(req as any, tenantIdHeader);
           res.status(result.StatusCode || 200).json(result);
-          
         } catch (error: any) {
-          res.status(500).json({ 
-            success: false, 
-            error: error.message 
-          });
+          res.status(error.statusCode || 500).json({ Success: false, Error: error.message });
         }
       }
     );
@@ -208,18 +136,25 @@ export class UserRoute {
   private setupLoginRoute(): void {
     this.router.post("/login", async (req, res) => {
       try {
-        const { tenantName, email, password } = req.body;
-        const result = await this.controller.login({
-          tenantName,
-          email,
-          password
-        });
-        res.status(200).json(result);
+
+        const result = await this.controller.login(req.body, req as any);
+        if (result.Success && result.Result?.token) {
+          res.cookie("accessToken", result.Result.token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+          });
+        }
+
+
+        res.status(result.StatusCode || 200).json(result);
+
       } catch (error: any) {
-        const status = this.controller.getStatus() || 401;
-        res.status(status).json({
-          success: false,
-          error: error.message
+        res.status(error.statusCode || 401).json({
+          Success: false,
+          Error: error.message,
+          UnAuthorizedRequest: true
         });
       }
     });
@@ -231,10 +166,15 @@ export class UserRoute {
       authMiddleware,
       async (req: AuthRequest, res: Response) => {
         try {
+
           const result = await this.controller.signUp(req, req.body);
           res.status(result.StatusCode || 200).json(result);
         } catch (error: any) {
-          res.status(500).json({ success: false, error: error.message });
+          res.status(error.statusCode || 500).json({
+            Success: false,
+            Error: error.message,
+            UnAuthorizedRequest: false
+          });
         }
       }
     );

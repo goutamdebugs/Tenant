@@ -1,6 +1,6 @@
 import express from "express";
 import { AnalyticsRoute } from "./analytics/AnalyticsRoute";
-
+import { auditMiddleware } from '../middlewares/auditMiddleware';
 
 // Import Services
 import { EditionService } from "../services/edition/EditionService";

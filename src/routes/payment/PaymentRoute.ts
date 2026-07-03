@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import express from "express";
 import { PaymentController } from "../../controllers/payment/PaymentController";
 import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
-
+import { auditMiddleware } from "../../middlewares/auditMiddleware";
 export class PaymentRoute {
   public router: Router;
   private controller: PaymentController;
@@ -20,6 +20,7 @@ export class PaymentRoute {
     this.router.get(
       "/history",
       authMiddleware,
+      auditMiddleware,
       async (req: AuthRequest, res: Response) => {
         try {
           const result = await this.controller.getHistory(req);
@@ -37,7 +38,8 @@ export class PaymentRoute {
     this.router.get(
       "/subscription",
       authMiddleware,
-      async (req: AuthRequest, res: Response) => {
+      auditMiddleware,
+          async (req: AuthRequest, res: Response) => {
         try {
           const result = await this.controller.getSubscription(req);
           const statusCode = result.StatusCode || (result.Success ? 200 : 400);
@@ -54,7 +56,8 @@ export class PaymentRoute {
     this.router.post(
       "/checkout",
       authMiddleware,
-      express.json(), // যদি body parser needed হয়
+      auditMiddleware,
+      express.json(),
       async (req: AuthRequest, res: Response) => {
         try {
           const result = await this.controller.createCheckout(req, req.body);

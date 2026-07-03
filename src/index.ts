@@ -4,15 +4,35 @@ import sequelize from "./config/database";
 import mainRouter from "./routes/index"; 
 import { redisClient } from "./cacse/RedisClient";
 import cors from "cors";
-
-
+import session from "express-session";
+import i18next from './config/i18n';
+import middleware from 'i18next-http-middleware';
 
 // Import the auto-generated swagger.json file from TSOA.
 // Note: Adjust the path below based on where TSOA generates your swagger.json
 import * as swaggerDocument from "./swagger/swagger.json"; 
+import cookieParser from "cookie-parser";
+import { RedisStore } from "connect-redis";
 
 const app = express();
+app.use(cookieParser());
 
+app.use(middleware.handle(i18next));
+
+app.use(
+    session({
+        store: new RedisStore({ client: redisClient }), 
+        secret: "abcd",
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 1000 * 60 * 60 * 24 
+        }
+    })
+);
 // ============================================================================
 //  CORS Middleware 
 // ============================================================================

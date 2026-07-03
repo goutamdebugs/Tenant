@@ -1,6 +1,6 @@
 import { Sequelize } from "sequelize-typescript";
 import dotenv from "dotenv";
-
+import  {AuditLog} from "../db/models/AuditLog"
 import Tenant from "../db/models/Tenant";
 import User from "../db/models/User";
 import Role from "../db/models/Role";
@@ -47,7 +47,8 @@ const sequelize = new Sequelize({
     Edition,
     TenantEdition,
     UserRole,
-    PaymentHistory
+    PaymentHistory,
+    AuditLog
   ],
 });
 

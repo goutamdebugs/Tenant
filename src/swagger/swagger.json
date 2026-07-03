@@ -424,19 +424,17 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"ResponseDto__token-string--user-any_-or-null_": {
+			"ResponseDto__user-ResponseUserDto_-or-null_": {
 				"properties": {
 					"Error": {},
 					"Result": {
 						"properties": {
-							"user": {},
-							"token": {
-								"type": "string"
+							"user": {
+								"$ref": "#/components/schemas/ResponseUserDto"
 							}
 						},
 						"required": [
-							"user",
-							"token"
+							"user"
 						],
 						"type": "object",
 						"nullable": true
@@ -1400,7 +1398,7 @@
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ResponseDto__token-string--user-any_-or-null_"
+									"$ref": "#/components/schemas/ResponseDto__user-ResponseUserDto_-or-null_"
 								}
 							}
 						}
@@ -1409,7 +1407,11 @@
 				"tags": [
 					"User"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": [],
 				"requestBody": {
 					"required": true,
@@ -1438,7 +1440,7 @@
 				}
 			}
 		},
-		"/tenants": {
+		"/tenants/tenantCreate": {
 			"post": {
 				"operationId": "CreateTenant",
 				"responses": {
@@ -1456,7 +1458,11 @@
 				"tags": [
 					"Tenant"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": [],
 				"requestBody": {
 					"required": true,
@@ -1468,7 +1474,9 @@
 						}
 					}
 				}
-			},
+			}
+		},
+		"/tenants/getAllTenant": {
 			"get": {
 				"operationId": "GetAllTenants",
 				"responses": {
@@ -1486,11 +1494,41 @@
 				"tags": [
 					"Tenant"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": []
 			}
 		},
-		"/tenants/{id}": {
+		"/tenants/myTenant": {
+			"get": {
+				"operationId": "GetCurrentTenant",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_TenantResponseDto-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tenant"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
+			}
+		},
+		"/tenants/getTenantById/{id}": {
 			"get": {
 				"operationId": "GetTenantById",
 				"responses": {
@@ -1508,7 +1546,11 @@
 				"tags": [
 					"Tenant"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": [
 					{
 						"in": "path",
@@ -1520,7 +1562,44 @@
 						}
 					}
 				]
-			},
+			}
+		},
+		"/tenants/getTenantByName/{name}": {
+			"get": {
+				"operationId": "GetTenantByName",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_TenantResponseDto-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Tenant"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "name",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/tenants/updateTenant/{id}": {
 			"put": {
 				"operationId": "UpdateTenant",
 				"responses": {
@@ -1538,7 +1617,11 @@
 				"tags": [
 					"Tenant"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": [
 					{
 						"in": "path",
@@ -1560,7 +1643,9 @@
 						}
 					}
 				}
-			},
+			}
+		},
+		"/tenants/deleteTenant/{id}": {
 			"delete": {
 				"operationId": "DeleteTenant",
 				"responses": {
@@ -1578,7 +1663,11 @@
 				"tags": [
 					"Tenant"
 				],
-				"security": [],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
 				"parameters": [
 					{
 						"in": "path",
@@ -1587,37 +1676,6 @@
 						"schema": {
 							"format": "double",
 							"type": "number"
-						}
-					}
-				]
-			}
-		},
-		"/tenants/name/{name}": {
-			"get": {
-				"operationId": "GetTenantByName",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ResponseDto_TenantResponseDto-or-null_"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"Tenant"
-				],
-				"security": [],
-				"parameters": [
-					{
-						"in": "path",
-						"name": "name",
-						"required": true,
-						"schema": {
-							"type": "string"
 						}
 					}
 				]
@@ -2070,7 +2128,7 @@
 				]
 			}
 		},
-		"/api/analytics/timeline/tenant/{tenantId}": {
+		"/api/analytics/timeline": {
 			"get": {
 				"operationId": "GetUserTimeline",
 				"responses": {
@@ -2095,17 +2153,7 @@
 						]
 					}
 				],
-				"parameters": [
-					{
-						"in": "path",
-						"name": "tenantId",
-						"required": true,
-						"schema": {
-							"format": "double",
-							"type": "number"
-						}
-					}
-				]
+				"parameters": []
 			}
 		}
 	},
