@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { PaymentRepo } from "../../repository/payment/PaymentRepo";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
+require('dotenv').config();
 
 // 🔐 Secret key loaded from environment variable (never hardcoded)
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
