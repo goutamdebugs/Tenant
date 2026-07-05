@@ -13,6 +13,7 @@ import middleware from 'i18next-http-middleware';
 import * as swaggerDocument from "./swagger/swagger.json"; 
 import cookieParser from "cookie-parser";
 import { RedisStore } from "connect-redis";
+import { auditMiddleware } from "./middlewares/auditMiddleware";
 
 const app = express();
 app.use(cookieParser());

@@ -19,8 +19,10 @@ export class UserRoute {
     this.setupRegisterRoute();
     this.setupCreateUserWithTenantRoute();
     this.setupLoginRoute();
+
     this.router.use(authMiddleware);
     this.router.use(auditMiddleware);
+    
     this.setupGetAllUsersRoute();
     this.setupGetUserByIdRoute();
     this.setupUpdateUserRoute();

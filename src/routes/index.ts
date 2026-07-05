@@ -20,7 +20,7 @@ import { RoleRoute } from "./role/RoleRouter";
 // Import Payment Route   
 import { PaymentRoute } from "./payment/PaymentRoute";  
 const router = express.Router();
-
+router.use(auditMiddleware);
 // ============================================================================
 // Edition Routes
 // ============================================================================
