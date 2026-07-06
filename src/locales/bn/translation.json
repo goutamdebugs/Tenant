@@ -1,0 +1,35 @@
+{
+  "tenant": {
+    "alreadyExists": "টেনেন্ট ইতিমধ্যে বিদ্যমান",
+    "notFound": "টেনেন্ট পাওয়া যায়নি",
+    "invalidId": "অবৈধ টেনেন্ট আইডি"
+  },
+  "user": {
+    "emailAlreadyExists": "এই ইমেইল দিয়ে ব্যবহারকারী ইতিমধ্যে বিদ্যমান",
+    "invalidId": "অবৈধ ব্যবহারকারী আইডি",
+    "notFound": "আইডি {{id}} এর ব্যবহারকারী পাওয়া যায়নি",
+    "updateAtLeastOneField": "অন্তত একটি ফিল্ড প্রয়োজন",
+    "updateFailed": "ব্যবহারকারী আপডেট করতে ব্যর্থ",
+    "deleteAccessDeniedHead": "অনুমতি নেই: শুধুমাত্র টেনেন্ট প্রধান ব্যবহারকারী মুছে ফেলতে পারেন",
+    "deleteAccessDeniedTenant": "অনুমতি নেই: আপনি অন্য টেনেন্টের ব্যবহারকারী মুছতে পারবেন না",
+    "deleteFailed": "ব্যবহারকারী মুছে ফেলতে ব্যর্থ",
+    "accessDeniedHead": "অনুমতি নেই: শুধুমাত্র টেনেন্ট প্রধান ব্যবহারকারী তৈরি করতে পারেন",
+    "emailAlreadyExistsSignup": "ব্যবহারকারীর মেইল ইতিমধ্যে বিদ্যমান"
+  },
+  "role": {
+    "headNotConfigured": "সিস্টেম ত্রুটি: 'হেড' রোল কনফিগার করা হয়নি",
+    "notFound": "রোল \"{{roleName}}\" পাওয়া যায়নি"
+  },
+  "auth": {
+    "missingFields": "টেনেন্ট নাম, ইমেইল এবং পাসওয়ার্ড প্রয়োজন",
+    "invalidCredentials": "ইমেইল বা পাসওয়ার্ড ভুল"
+  },
+  "validation": {
+    "error": "ভ্যালিডেশন ত্রুটি: {{message}}"
+  },
+  "error": {
+    "internalServerError": "অভ্যন্তরীণ সার্ভার ত্রুটি",
+    "uniqueViolation": "একই অনন্য মান সহ একটি রেকর্ড ইতিমধ্যে বিদ্যমান।",
+    "validationError": "ভ্যালিডেশন ত্রুটি: {{errors}}"
+  }
+}

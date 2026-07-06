@@ -7,7 +7,7 @@ import cors from "cors";
 import session from "express-session";
 import i18next from './config/i18n';
 import middleware from 'i18next-http-middleware';
-
+import { GlobalErrorHandler } from './errorhandler/GlobalErrorHandler';
 // Import the auto-generated swagger.json file from TSOA.
 // Note: Adjust the path below based on where TSOA generates your swagger.json
 import * as swaggerDocument from "./swagger/swagger.json"; 
@@ -59,6 +59,7 @@ app.use("/docs-swagger", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // ============================================================================
 app.use("/api", mainRouter);
 
+app.use(GlobalErrorHandler);
 // Base Route
 app.get("/", (req, res) => {
   res.status(200).json({

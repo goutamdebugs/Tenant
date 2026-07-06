@@ -1,0 +1,35 @@
+{
+  "tenant": {
+    "alreadyExists": "Tenant already exists",
+    "notFound": "Tenant not found",
+    "invalidId": "Invalid tenant ID"
+  },
+  "user": {
+    "emailAlreadyExists": "User with this email already exists",
+    "invalidId": "Invalid user ID",
+    "notFound": "User with ID {{id}} not found",
+    "updateAtLeastOneField": "At least one field is required",
+    "updateFailed": "Failed to update user",
+    "deleteAccessDeniedHead": "Access Denied: Only Tenant Head can delete users",
+    "deleteAccessDeniedTenant": "Access Denied: You cannot delete users from another tenant",
+    "deleteFailed": "Failed to delete user",
+    "accessDeniedHead": "Access Denied: Only Tenant Head can create users",
+    "emailAlreadyExistsSignup": "User mail already exists"
+  },
+  "role": {
+    "headNotConfigured": "System Error: 'Head' role not configured",
+    "notFound": "Role \"{{roleName}}\" not found"
+  },
+  "auth": {
+    "missingFields": "Tenant name, email, and password are required",
+    "invalidCredentials": "Invalid email or password"
+  },
+  "validation": {
+    "error": "Validation error: {{message}}"
+  },
+  "error": {
+    "internalServerError": "Internal Server Error",
+    "uniqueViolation": "A record with the same unique value already exists.",
+    "validationError": "Validation error: {{errors}}"
+  }
+}

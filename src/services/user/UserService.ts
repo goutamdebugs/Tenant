@@ -17,24 +17,29 @@ import { TenantRepo } from "../../repository/tenant/TenantRepo";
 import Tenant from "../../db/models/Tenant";
 import { TenantResponseDto } from "../../dtos";
 import Role from "../../db/models/Role";
+import { LocaleKeys } from "../../constants/LocaleKeys";
+import { LocalizedException } from "../../dtos/common/LocalizedException";
 
 export class UserService {
   constructor(
-    private userRepo: UserRepo = new UserRepo(),
-    private roleRepo: RoleRepo = new RoleRepo(),
-    private tenantRepo: TenantRepo = new TenantRepo()
+    private readonly userRepo: UserRepo = new UserRepo(),
+    private readonly roleRepo: RoleRepo = new RoleRepo(),
+    private readonly tenantRepo: TenantRepo = new TenantRepo()
   ) {}
 
   public async register(dto: RegisterDto): Promise<ResponseRegisterDto> {
     return await sequelize.transaction(async (transaction) => {
       const tenantExist = await this.tenantRepo.findByName(dto.companyName);
-      if (tenantExist) throw new UserFriendlyException("Tenant already exists", 400);
+      if (tenantExist)
+        throw new UserFriendlyException(LocaleKeys.TENANT.ALREADY_EXISTS, 400);
 
       const userExist = await this.userRepo.findByEmail(dto.email);
-      if (userExist) throw new UserFriendlyException("User with this email already exists", 409);
+      if (userExist)
+        throw new UserFriendlyException(LocaleKeys.USER.EMAIL_ALREADY_EXISTS, 409);
 
       const role = await this.roleRepo.findByName("Head");
-      if (!role) throw new UserFriendlyException("System Error: 'Head' role not configured", 500);
+      if (!role)
+        throw new UserFriendlyException(LocaleKeys.ROLE.HEAD_NOT_CONFIGURED, 500);
 
       const hash = await bcrypt.hash(dto.password, 10);
 
@@ -47,11 +52,11 @@ export class UserService {
         { tenantId: tenant.id, name: dto.firstName, surname: dto.lastName, email: dto.email, password: hash },
         { transaction }
       );
-
+     
       await user.$add("roles", role, { transaction });
 
       const userWithRole = await User.findByPk(user.id, { include: [Role], transaction });
-
+      
       return {
         tenant: mapper.map(tenant, Tenant, TenantResponseDto),
         user: mapper.map(userWithRole, User, ResponseUserDto),
@@ -63,11 +68,16 @@ export class UserService {
     try {
       UserValidator.validateSignUp(data);
     } catch (validation: any) {
-      throw new UserFriendlyException(validation.message, 400);
+      throw new LocalizedException(LocaleKeys.VALIDATION.ERROR, 400, {
+        message: validation.message,
+      });
     }
 
     const existingUser = await this.userRepo.findByEmail(data.email);
-    if (existingUser) throw new UserFriendlyException(`User with email "${data.email}" already exists`, 409);
+    if (existingUser)
+      throw new LocalizedException(LocaleKeys.USER.EMAIL_ALREADY_EXISTS, 409, {
+        email: data.email,
+      });
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
     const userData = { ...data, password: hashedPassword };
@@ -82,25 +92,31 @@ export class UserService {
   }
 
   public async getUserById(id: number): Promise<ResponseUserDto> {
-    if (!id || id <= 0) throw new UserFriendlyException("Invalid user ID", 400);
+    if (!id || id <= 0)
+      throw new UserFriendlyException(LocaleKeys.USER.INVALID_ID, 400);
     const user = await this.userRepo.findById(id);
-    if (!user) throw new UserFriendlyException(`User with ID ${id} not found`, 404);
+    if (!user)
+      throw new LocalizedException(LocaleKeys.USER.NOT_FOUND, 404, { id });
     return mapper.map(user, User, ResponseUserDto) as ResponseUserDto;
   }
 
   public async updateUser(id: number, data: UpdateUserDto): Promise<ResponseUserDto> {
-    if (!id || id <= 0) throw new UserFriendlyException("Invalid user ID", 400);
+    if (!id || id <= 0)
+      throw new UserFriendlyException(LocaleKeys.USER.INVALID_ID, 400);
     if (!data.name && !data.surname && !data.email && !data.password) {
-      throw new UserFriendlyException("At least one field is required", 400);
+      throw new UserFriendlyException(LocaleKeys.USER.UPDATE_AT_LEAST_ONE_FIELD, 400);
     }
 
     const user = await this.userRepo.findById(id);
-    if (!user) throw new UserFriendlyException(`User with ID ${id} not found`, 404);
+    if (!user)
+      throw new LocalizedException(LocaleKeys.USER.NOT_FOUND, 404, { id });
 
     if (data.email && data.email !== user.email) {
       const existingUser = await this.userRepo.findByEmail(data.email);
       if (existingUser && existingUser.id !== id) {
-        throw new UserFriendlyException(`User with email "${data.email}" already exists`, 409);
+        throw new LocalizedException(LocaleKeys.USER.EMAIL_ALREADY_EXISTS, 409, {
+          email: data.email,
+        });
       }
     }
 
@@ -109,34 +125,51 @@ export class UserService {
     }
 
     const updated = await this.userRepo.update(id, data);
-    if (!updated) throw new UserFriendlyException("Failed to update user", 500);
+    if (!updated)
+      throw new UserFriendlyException(LocaleKeys.USER.UPDATE_FAILED, 500);
 
     const updatedUser = await this.userRepo.findById(id);
     return mapper.map(updatedUser, User, ResponseUserDto) as ResponseUserDto;
   }
 
-  public async deleteUser(id: number, currentUser: { userId: number; tenantId: number; roles: string[] }) {
-    if (!id || id <= 0) throw new UserFriendlyException("Invalid user ID", 400);
-    if (!currentUser.roles.includes("Head")) throw new UserFriendlyException("Access Denied: Only Tenant Head can delete users", 403);
+  public async deleteUser(
+    id: number,
+    currentUser: { userId: number; tenantId: number; roles: string[] }
+  ) {
+    if (!id || id <= 0)
+      throw new UserFriendlyException(LocaleKeys.USER.INVALID_ID, 400);
+    if (!currentUser.roles.includes("Head"))
+      throw new UserFriendlyException(LocaleKeys.USER.DELETE_ACCESS_DENIED_HEAD, 403);
 
     const targetUser = await this.userRepo.findById(id);
-    if (!targetUser) throw new UserFriendlyException(`User with ID ${id} not found`, 404);
+    if (!targetUser)
+      throw new LocalizedException(LocaleKeys.USER.NOT_FOUND, 404, { id });
 
     if (targetUser.tenantId !== currentUser.tenantId) {
-      throw new UserFriendlyException("Access Denied: You cannot delete users from another tenant", 403);
+      throw new UserFriendlyException(LocaleKeys.USER.DELETE_ACCESS_DENIED_TENANT, 403);
     }
 
     const deleted = await this.userRepo.delete(id);
-    if (!deleted) throw new UserFriendlyException("Failed to delete user", 500);
+    if (!deleted)
+      throw new UserFriendlyException(LocaleKeys.USER.DELETE_FAILED, 500);
 
     await redisClient.del(`tenant:${currentUser.tenantId}:users`);
     return { success: true, message: "User deleted successfully" };
   }
 
-  public async getUsersByTenant(tenantId: number, currentUser: { userId: number; tenantId: number; roles: string[] }): Promise<ResponseUserDto[]> {
-    if (!tenantId || tenantId <= 0) throw new UserFriendlyException("Invalid tenant ID", 400);
-    if (!currentUser.roles.includes("Head")) throw new UserFriendlyException("Access Denied: Only Tenant Head can view these users", 403);
-    if (tenantId !== currentUser.tenantId) throw new UserFriendlyException("Access Denied: You can only view users of your own organization", 403);
+  public async getUsersByTenant(
+    tenantId: number,
+    currentUser: { userId: number; tenantId: number; roles: string[] }
+  ): Promise<ResponseUserDto[]> {
+    if (!tenantId || tenantId <= 0)
+      throw new UserFriendlyException(LocaleKeys.TENANT.INVALID_ID, 400);
+    if (!currentUser.roles.includes("Head"))
+      throw new UserFriendlyException(LocaleKeys.USER.ACCESS_DENIED_HEAD, 403);
+    if (tenantId !== currentUser.tenantId)
+      throw new UserFriendlyException(
+        "Access Denied: You can only view users of your own organization",
+        403
+      ); // message kept as original hardcoded string because it has no dynamic parts and is a simple access denial
 
     const cacheKey = `tenant:${tenantId}:users`;
     const cachedUsers = await redisClient.get(cacheKey);
@@ -150,36 +183,52 @@ export class UserService {
     return mappedUsers;
   }
 
-  public async authenticateUser(tenantName: string, email: string, password: string): Promise<ResponseUserDto> {
-    if (!tenantName || !email || !password) throw new UserFriendlyException("Tenant name, email, and password are required", 400);
+  public async authenticateUser(
+    tenantName: string,
+    email: string,
+    password: string
+  ): Promise<ResponseUserDto> {
+    if (!tenantName || !email || !password)
+      throw new UserFriendlyException(LocaleKeys.AUTH.MISSING_FIELDS, 400);
 
     const tenant = await this.tenantRepo.findByName(tenantName);
-    if (!tenant) throw new UserFriendlyException("Tenant not found", 404);
+    if (!tenant)
+      throw new UserFriendlyException(LocaleKeys.TENANT.NOT_FOUND, 404);
 
     const user = await this.userRepo.findByEmailWithPassword(email);
-    if (!user) throw new UserFriendlyException("Invalid email or password", 401);
+    if (!user)
+      throw new UserFriendlyException(LocaleKeys.AUTH.INVALID_CREDENTIALS, 401);
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) throw new UserFriendlyException("Invalid email or password", 401);
+    if (!isPasswordValid)
+      throw new UserFriendlyException(LocaleKeys.AUTH.INVALID_CREDENTIALS, 401);
 
     return mapper.map(user, User, ResponseUserDto) as ResponseUserDto;
   }
 
-  public async signUp(data: signUpDto & { tenantId: number; roleName: string }): Promise<ResponseUserDto> {
+  public async signUp(
+    data: signUpDto & { tenantId: number; roleName: string }
+  ): Promise<ResponseUserDto> {
     try {
       UserValidator.validateSignUp(data);
     } catch (validation: any) {
-      throw new UserFriendlyException(validation.message, 400);
+      throw new LocalizedException(LocaleKeys.VALIDATION.ERROR, 400, {
+        message: validation.message,
+      });
     }
 
     const existingUser = await this.userRepo.findByEmail(data.email);
-    if (existingUser) throw new UserFriendlyException("User mail already exists", 409);
+    if (existingUser)
+      throw new UserFriendlyException(LocaleKeys.USER.EMAIL_ALREADY_EXISTS_SIGNUP, 409);
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
     const newUser = await this.userRepo.create({ ...data, password: hashedPassword });
 
     const roleToAssign = await this.roleRepo.findByName(data.roleName);
-    if (!roleToAssign) throw new UserFriendlyException(`Role "${data.roleName}" not found`, 404);
+    if (!roleToAssign)
+      throw new LocalizedException(LocaleKeys.ROLE.NOT_FOUND, 404, {
+        roleName: data.roleName,
+      });
 
     await this.userRepo.assignRole(newUser.id, roleToAssign.id);
     newUser.roles = [roleToAssign as any];

@@ -39,7 +39,7 @@ class Tenant extends Model<Tenant, ITenantAttribute> implements ITenantAttribute
   @Column(DataType.STRING)
   declare stripeCustomerId?: string;
 
-  // 🌟 declare যুক্ত করা হয়েছে শ্যাডোয়িং ওয়ার্নিং দূর করার জন্য
+
   @AutoMap()
   @Column(DataType.INTEGER)
   declare createdBy?: number;
