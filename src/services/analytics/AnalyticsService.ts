@@ -2,27 +2,37 @@ import { AnalyticsRepo } from "../../repository/analytics/AnalyticsRepo";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
 
 export class AnalyticsService {
-  constructor(private analyticsRepo: AnalyticsRepo = new AnalyticsRepo()) {}
 
-  public async getTenantUserTimeline(
-    tenantId: number,
-    currentUser: { userId: number; tenantId: number; roles: string[] }
-  ): Promise<any[]> {
-    
-    if (!tenantId || tenantId <= 0) {
-      throw new UserFriendlyException("Invalid tenant ID", 400);
+    private analyticsRepo = new AnalyticsRepo();
+
+    public async getTenantDashboard(tenantId: number) {
+
+        if (!tenantId || tenantId <= 0) {
+            throw new UserFriendlyException("Invalid Tenant Id", 400);
+        }
+
+        const result = await this.analyticsRepo.getTenantDashboard(tenantId);
+
+        if (!result) {
+            throw new UserFriendlyException("Dashboard not found", 404);
+        }
+
+        return result;
     }
 
-    
-    if (!currentUser.roles.includes("Head")) {
-      throw new UserFriendlyException("Access Denied: Only Tenant Head can view this timeline", 403);
+    public async getTenantPaymentSummary(tenantId: number) {
+
+        if (!tenantId || tenantId <= 0) {
+            throw new UserFriendlyException("Invalid Tenant Id", 400);
+        }
+
+        const result = await this.analyticsRepo.getPaymentWithHistory(tenantId);
+
+        if (!result) {
+            throw new UserFriendlyException("Payment History not found", 404);
+        }
+
+        return result;
     }
 
-
-    if (tenantId !== currentUser.tenantId) {
-      throw new UserFriendlyException("Access Denied: You can only view your own organization timeline", 403);
-    }
-
-    return await this.analyticsRepo.getUserTimelineByTenant(tenantId);
-  }
 }

@@ -7,7 +7,7 @@ import User from "./User";
 import TenantEdition from "./TenantEdition";
 
 import PaymentHistory from "./PaymentHistory"; 
-
+import PaymentStatusLog from "./PaymentStatusLog";
 import { AuditLog } from "./AuditLog";
 // ==========================================
 // Existing Associations 
@@ -38,6 +38,7 @@ const db = {
   User,
   TenantEdition,
   PaymentHistory, 
+  PaymentStatusLog,
   AuditLog
 };
 

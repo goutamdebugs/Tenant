@@ -5,10 +5,12 @@ import {
   Table,
   ForeignKey,
   BelongsTo,
+  HasMany,
 } from "sequelize-typescript";
 
 import Tenant from "./Tenant";
 import Edition from "./Edition";
+import PaymentStatusLog from "./PaymentStatusLog";
 
 export interface IPaymentHistoryAttribute {
   id?: number;
@@ -55,6 +57,9 @@ class PaymentHistory extends Model<PaymentHistory, IPaymentHistoryAttribute> imp
 
   @BelongsTo(() => Edition)
   declare edition: Edition;
+  
+  @HasMany(() => PaymentStatusLog)
+declare statusLogs: PaymentStatusLog[];
 
   @Column({ type: DataType.DECIMAL(10, 2), allowNull: false })
   declare amount: number;

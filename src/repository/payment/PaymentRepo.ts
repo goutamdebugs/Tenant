@@ -110,4 +110,22 @@ export class PaymentRepo {
   ): Promise<void> {
     await TenantEdition.update({ status }, { where: { id } });
   }
+
+    public async markAbandonedPaymentsAsFailed(): Promise<number> {
+    const [updatedCount] = await PaymentHistory.update(
+        {
+            paymentStatus: "failed"  
+        },
+        {
+            where: {
+                paymentStatus: "pending", 
+                createdAt: {
+                    [Op.lt]: new Date(Date.now() - 10 * 60 * 1000)
+                }
+            }
+        }
+    );
+    return updatedCount;
+}
+
 }

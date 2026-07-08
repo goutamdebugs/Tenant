@@ -8,7 +8,7 @@ import Edition from "../db/models/Edition";
 import TenantEdition from "../db/models/TenantEdition";
 import { UserRole } from "../db/models/UserRole";
 import PaymentHistory from "../db/models/PaymentHistory";
-
+import PaymentStatusLog from "../db/models/PaymentStatusLog";
 dotenv.config();
 
 const {
@@ -48,6 +48,7 @@ const sequelize = new Sequelize({
     TenantEdition,
     UserRole,
     PaymentHistory,
+    PaymentStatusLog,
     AuditLog
   ],
 });

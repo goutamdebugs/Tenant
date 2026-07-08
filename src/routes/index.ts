@@ -1,5 +1,5 @@
 import express from "express";
-import { AnalyticsRoute } from "./analytics/AnalyticsRoute";
+import { AnalyticsRoute } from "./analytics/AnalyticsRoute"
 import { auditMiddleware } from '../middlewares/auditMiddleware';
 
 // Import Services
@@ -66,7 +66,7 @@ const roleRouter = new RoleRoute(roleController)
 // ============================================================================
 // Analytics Routes
 // ============================================================================
-router.use("/api/analytics", new AnalyticsRoute().router);
+router.use("/analytics", new AnalyticsRoute().router); 
 
 router.use("/roles",roleRouter.router)
 

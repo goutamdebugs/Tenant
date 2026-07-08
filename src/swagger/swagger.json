@@ -2128,17 +2128,51 @@
 				]
 			}
 		},
-		"/api/analytics/timeline": {
+		"/analytics/dashboard/{tenantId}": {
 			"get": {
-				"operationId": "GetUserTimeline",
+				"operationId": "GetTenantDashboard",
+				"responses": {
+					"200": {
+						"description": "Tenant Dashboard fetched successfully",
+						"content": {
+							"application/json": {
+								"schema": {}
+							}
+						}
+					}
+				},
+				"description": "Get complete tenant dashboard data\r\nIncludes: Tenant info, User count, Active subscriptions, Total payment",
+				"tags": [
+					"Analytics"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"description": "- The tenant ID",
+						"in": "path",
+						"name": "tenantId",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/analytics/payment-summary/{tenantId}": {
+			"get": {
+				"operationId": "GetPaymentSummary",
 				"responses": {
 					"200": {
 						"description": "Ok",
 						"content": {
 							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ResponseDto_any_"
-								}
+								"schema": {}
 							}
 						}
 					}
@@ -2148,12 +2182,20 @@
 				],
 				"security": [
 					{
-						"jwt": [
-							"Head"
-						]
+						"jwt": []
 					}
 				],
-				"parameters": []
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tenantId",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
 			}
 		}
 	},

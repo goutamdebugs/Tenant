@@ -14,7 +14,7 @@ import * as swaggerDocument from "./swagger/swagger.json";
 import cookieParser from "cookie-parser";
 import { RedisStore } from "connect-redis";
 import { auditMiddleware } from "./middlewares/auditMiddleware";
-
+import { startCronJobs } from "./jobs";
 const app = express();
 app.use(cookieParser());
 
@@ -22,7 +22,7 @@ app.use(middleware.handle(i18next));
 
 app.use(
     session({
-        store: new RedisStore({ client: redisClient }), 
+        store: new RedisStore({ client: redisClient.client }), 
         secret: "abcd",
         resave: false,
         saveUninitialized: false,
@@ -77,7 +77,7 @@ async function startServer() {
     await redisClient.connect();
     console.log("Database Connected Successfully");
     console.log("Rsdis Connected Successfully");
-
+    startCronJobs();        // Start cron jobs
     const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, () => {
@@ -109,9 +109,9 @@ async function startServer() {
 //       console.log(`Table ${table} cleared!`);
 //     }
     
-//     console.log("✅ All data cleared successfully!");
+//     console.log(" All data cleared successfully!");
 //   } catch (error) {
-//     console.error("❌ Failed to clear data:", error);
+//     console.error(" Failed to clear data:", error);
 //   }
 // }
 // clearAllData();

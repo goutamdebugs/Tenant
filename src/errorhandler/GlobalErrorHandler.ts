@@ -13,6 +13,9 @@ export const GlobalErrorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
+  if (res.headersSent) {
+        return _next(err);
+    }
   // Determine status code
   const statusCode = err.statusCode || err.status || 500;
 
