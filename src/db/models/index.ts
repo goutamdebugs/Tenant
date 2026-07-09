@@ -9,6 +9,7 @@ import TenantEdition from "./TenantEdition";
 import PaymentHistory from "./PaymentHistory"; 
 import PaymentStatusLog from "./PaymentStatusLog";
 import { AuditLog } from "./AuditLog";
+import UserMedia from "./UserMedia";
 // ==========================================
 // Existing Associations 
 // ==========================================
@@ -27,6 +28,9 @@ PaymentHistory.belongsTo(Tenant, { foreignKey: "tenantId" });
 Edition.hasMany(PaymentHistory, { foreignKey: "editionId" });
 PaymentHistory.belongsTo(Edition, { foreignKey: "editionId" });
 
+// UserMedia relationship
+User.hasMany(UserMedia, { foreignKey: "userId" });
+UserMedia.belongsTo(User, { foreignKey: "userId" });
 // ==========================================
 // Database Object Export
 // ==========================================
@@ -39,7 +43,8 @@ const db = {
   TenantEdition,
   PaymentHistory, 
   PaymentStatusLog,
-  AuditLog
+  AuditLog,
+  UserMedia
 };
 
 export default db;

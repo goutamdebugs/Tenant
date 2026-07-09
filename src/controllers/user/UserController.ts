@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Put, Delete, Body, Path, Route, Tags, Header, Security, Request } from "tsoa";
+import { Controller, Post, Get, Put, Delete, Body, Path, Route, Tags, Header, Security, Request, Query } from "tsoa";
 import { UserService } from "../../services/user/UserService";
 import { CreateUserDto } from "../../dtos/user/CreateUserDto";
 import { UpdateUserDto } from "../../dtos/user/UpdateUserDto";
@@ -14,6 +14,8 @@ import { Request as ExpressRequest } from "express";
 import { JwtUtility } from "../../shared/JwtUtility";
 import { LocaleKeys } from "../../constants/LocaleKeys";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
+import { FilterUserDto } from "../../dtos/user/FilterUserDto";
+import { UserFilterRequestDto } from "../../dtos/user/UserFilterResponseDto";
 
 @Route("users")
 @Tags("User")
@@ -101,6 +103,18 @@ export class UserController extends Controller {
       sessionReq.session.userId = user.id;
       sessionReq.session.tenantId = user.tenantId;
       sessionReq.session.roles = roles;
+
+      
+      await new Promise<void>((resolve, reject) => {
+        sessionReq.session.save((err: any) => {
+          if (err) {
+            console.error("Session save error:", err);
+            reject(new UserFriendlyException("Failed to create session", 500));
+          } else {
+            resolve();
+          }
+        });
+      });
     }
 
     const token = JwtUtility.generateToken({
@@ -110,6 +124,34 @@ export class UserController extends Controller {
     });
 
     return ResponseDto.GetResult({ token, user });
+  }
+
+  @Post("logout")
+  @Security("jwt")
+  public async logout(
+    @Request() req: ExpressRequest
+  ): Promise<ResponseDto<null>> {
+    const sessionReq = req as any;
+
+    
+    if (sessionReq.session) {
+      sessionReq.session.destroy((err: any) => {
+        if (err) console.error("Session destruction error:", err);
+      });
+    }
+
+    
+    if (req.res) {
+      const cookieOptions = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax" as const,
+      };
+      req.res.clearCookie("accessToken", cookieOptions);
+      req.res.clearCookie("connect.sid", cookieOptions);
+    }
+
+    return ResponseDto.GetResult(null);
   }
 
   @Post("signup")
@@ -128,4 +170,48 @@ export class UserController extends Controller {
 
     return ResponseDto.GetResult({ user });
   }
-}
+ 
+   
+  @Get("getusersbytenantpagination")
+  @Security("jwt")
+  public async getUsersByTenantPagination(
+    @Request() req: AuthRequest,
+    @Header("x-tenant-id") tenantIdHeader: string,
+    @Query() page: number = 1,
+    @Query() limit: number = 10,
+    @Query() sortBy: string = "createdAt",
+    @Query() sortOrder: "ASC" | "DESC" = "DESC",
+    @Query() search: string = "",
+    @Query() role: string = "",
+    @Query() from: string = "",
+    @Query() to: string = ""
+  ): Promise<ResponseDto<any>> {
+    return await ResponseDto.ReturnResult(async () => {
+      const tenantId = parseInt(tenantIdHeader);
+      
+      if (!tenantId || isNaN(tenantId) || tenantId <= 0) {
+        throw new UserFriendlyException("Valid x-tenant-id header is required", 400);
+      }
+
+      const filterDto: UserFilterRequestDto = {
+        tenantId,
+        page,
+        limit: Math.min(limit, 100),
+        sortBy,
+        sortOrder,
+        search: search || undefined,
+        role: role || undefined,
+        from: from || undefined,
+        to: to || undefined
+      };
+   
+      const result = await this.userService.getUsersByTenantPagination(
+        req.user!,
+        filterDto
+      );
+      return ResponseDto.GetResult(result)
+      // return result;
+    });
+
+
+  }}

@@ -424,6 +424,37 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"ResponseDto_null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"anyOf": [],
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ResponseDto__user-ResponseUserDto_-or-null_": {
 				"properties": {
 					"Error": {},
@@ -487,6 +518,36 @@
 					"email",
 					"password",
 					"roleName"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_any_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
 				],
 				"type": "object",
 				"additionalProperties": false
@@ -799,36 +860,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"ResponseDto_any_": {
-				"properties": {
-					"Error": {},
-					"Result": {
-						"nullable": true
-					},
-					"Success": {
-						"type": "boolean"
-					},
-					"TargetUrl": {
-						"type": "string",
-						"nullable": true
-					},
-					"UnAuthorizedRequest": {
-						"type": "boolean"
-					},
-					"StatusCode": {
-						"type": "number",
-						"format": "double"
-					},
-					"LogError": {}
-				},
-				"required": [
-					"Error",
-					"Success",
-					"UnAuthorizedRequest"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
 			"ResponseDto__checkoutUrl-string_-or-null_": {
 				"properties": {
 					"Error": {},
@@ -1102,10 +1133,10 @@
 			}
 		},
 		"securitySchemes": {
-			"jwt": {
-				"type": "http",
-				"scheme": "bearer",
-				"bearerFormat": "JWT"
+			"cookieAuth": {
+				"type": "apiKey",
+				"in": "cookie",
+				"name": "connect.sid"
 			}
 		}
 	},
@@ -1389,6 +1420,32 @@
 				}
 			}
 		},
+		"/users/logout": {
+			"post": {
+				"operationId": "Logout",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
+			}
+		},
 		"/users/signup": {
 			"post": {
 				"operationId": "SignUp",
@@ -1438,6 +1495,119 @@
 						}
 					}
 				}
+			}
+		},
+		"/users/getusersbytenantpagination": {
+			"get": {
+				"operationId": "GetUsersByTenantPagination",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-tenant-id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {
+							"default": 1,
+							"format": "double",
+							"type": "number"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 10,
+							"format": "double",
+							"type": "number"
+						}
+					},
+					{
+						"in": "query",
+						"name": "sortBy",
+						"required": false,
+						"schema": {
+							"default": "createdAt",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "sortOrder",
+						"required": false,
+						"schema": {
+							"default": "DESC",
+							"type": "string",
+							"enum": [
+								"ASC",
+								"DESC"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "search",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "role",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "from",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "to",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/tenants/tenantCreate": {
@@ -1972,6 +2142,150 @@
 						}
 					}
 				}
+			}
+		},
+		"/stream-media/upload-heavy": {
+			"post": {
+				"operationId": "UploadLargeFile",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Stream Media"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"photo": {
+										"type": "string",
+										"format": "binary"
+									}
+								},
+								"required": [
+									"photo"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		"/stream-media/play/{fileName}": {
+			"get": {
+				"operationId": "PlayLargeMedia",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"tags": [
+					"Stream Media"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "fileName",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/media/upload": {
+			"post": {
+				"operationId": "UploadMedia",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Media"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"photo": {
+										"type": "string",
+										"format": "binary"
+									}
+								},
+								"required": [
+									"photo"
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		"/media/gallery": {
+			"get": {
+				"operationId": "GetGallery",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_any_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Media"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
 			}
 		},
 		"/editions": {

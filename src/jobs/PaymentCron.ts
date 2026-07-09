@@ -9,7 +9,7 @@ export class PaymentCron {
 
         console.log("Payment Cron Started");
 
-        cron.schedule("*/1 * * * *", async () => {
+        cron.schedule("*/59 * * * *", async () => {
 
             console.log("Checking Pending Payments...");
 

@@ -2,13 +2,59 @@ import User from "../../db/models/User";
 import { BaseRepo } from "../BaseRepo";
 import Role from "../../db/models/Role";
 import { UserRole } from "../../db/models/UserRole";
+
+import { Op } from "sequelize";
+import { UserFilterRequestDto } from "../../dtos/user/UserFilterResponseDto";
+
 export class UserRepo extends BaseRepo<User> {
-  constructor() {
-    super(User)
-  }
-  public async createUser(data:any){
-    return await User.create(data);
+ constructor() {
+    super(User);
 }
+ // UserRepo.ts
+async getUsersByTenant(filterDto: UserFilterRequestDto) {
+  const where: any = {};
+  
+  if (filterDto.tenantId) {
+    where.tenantId = filterDto.tenantId;
+  }
+
+  if (filterDto.from) {
+    where.createdAt = { ...where.createdAt, [Op.gte]: new Date(filterDto.from) };
+  }
+  if (filterDto.to) {
+    where.createdAt = { ...where.createdAt, [Op.lte]: new Date(filterDto.to) };
+  }
+
+  const roleInclude: any = {
+    model: Role,
+    through: { attributes: [] },
+    attributes: ["id", "name", "displayName"]
+};
+
+if (filterDto.role) {
+    roleInclude.where = {
+        name: filterDto.role
+    };
+}
+
+const includes = [roleInclude];
+
+  return await this.paginate({
+    page: filterDto.page,
+    limit: filterDto.limit,
+    sortBy: filterDto.sortBy,
+    sortOrder: filterDto.sortOrder,
+    search: filterDto.search,
+    searchFields: ["name", "surname", "email"],
+    where,
+    includes
+  });
+}
+
+
+  public async createUser(data: any) {
+    return await User.create(data);
+  }
 
   public async exists(id: number): Promise<boolean> {
     try {
@@ -58,11 +104,11 @@ export class UserRepo extends BaseRepo<User> {
   //  =======================
 
   public async assignRole(userId: number, roleId: number) {
-  return await UserRole.findOrCreate({
-    where: { userId: userId, roleId: roleId }, 
-    defaults: { userId: userId, roleId: roleId }
-  });
-}
+    return await UserRole.findOrCreate({
+      where: { userId: userId, roleId: roleId },
+      defaults: { userId: userId, roleId: roleId }
+    });
+  }
 
   // ========================
   // =============================================
@@ -84,10 +130,10 @@ export class UserRepo extends BaseRepo<User> {
   /**
    * Find users by tenant
    */
-   public async findByTenantId(tenantId: number): Promise<User[]> {
+  public async findByTenantId(tenantId: number): Promise<User[]> {
     return await this.model.findAll({
       where: { tenantId },
-      include: [Role], 
+      include: [Role],
       order: [['createdAt', 'DESC']]
     });
   }

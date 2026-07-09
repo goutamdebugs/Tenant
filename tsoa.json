@@ -11,12 +11,12 @@
     "outputDirectory": "src/swagger",
     "specVersion": 3,
     "basePath": "/api",
-    "securityDefinitions": {
-      "jwt": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
+   "securityDefinitions": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "connect.sid"
       }
     }
   }
-}
+  }

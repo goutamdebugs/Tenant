@@ -1,4 +1,6 @@
+// repository/BaseRepo.ts
 import { Model, ModelCtor } from "sequelize-typescript";
+import { Op } from "sequelize";
 
 export abstract class BaseRepo<T extends Model> {
   protected model: ModelCtor<T>;
@@ -13,7 +15,7 @@ export abstract class BaseRepo<T extends Model> {
         order: [['createdAt', 'DESC']]
       });
     } catch (error) {
-      throw new Error("Failed to get roles in repo");
+      throw new Error("Failed to get data in repo");
     }
   }
 
@@ -35,7 +37,47 @@ export abstract class BaseRepo<T extends Model> {
     return affectedCount > 0;
   }
 
+  async paginate(options: {
+    page?: number;
+    limit?: number;
+    sortBy?: string;
+    sortOrder?: "ASC" | "DESC";
+    search?: string;
+    searchFields?: string[];
+    where?: any;
+    includes?: any[];
+  }) {
+    const page = options.page || 1;
+    const limit = options.limit || 10;
+    const offset = (page - 1) * limit;
+    
+    let where = options.where || {};
+    
+    if (options.search && options.searchFields && options.searchFields.length > 0) {
+      where[Op.or] = options.searchFields.map(field => ({
+        [field]: { [Op.iLike]: `%${options.search}%` }
+      }));
+    }
+    
+    const order: any = [[options.sortBy || "createdAt", options.sortOrder || "DESC"]];
+    
+    const { rows, count } = await this.model.findAndCountAll({
+      where,
+      order,
+      limit,
+      offset,
+      include: options.includes || [],
+      distinct: true
+    });
+    
+    return {
+      data: rows,
+      total: count,
+      page,
+      limit,
+      totalPages: Math.ceil(count / limit),
+      hasNext: page < Math.ceil(count / limit),
+      hasPrev: page > 1
+    };
+  }
 }
-
-
- 

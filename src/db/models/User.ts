@@ -1,8 +1,9 @@
-import { Table, Column, Model, DataType, ForeignKey, BelongsTo, BelongsToMany } from "sequelize-typescript";
+import { Table, Column, Model, DataType, ForeignKey, BelongsTo, BelongsToMany, HasMany } from "sequelize-typescript";
 import { AutoMap } from "@automapper/classes";
 import Tenant from "./Tenant";
 import Role from "./Role";
 import {UserRole} from "./UserRole";
+import UserMedia from "./UserMedia";
 
 export interface IUserAttribute {
   id?: number;
@@ -40,6 +41,12 @@ class User extends Model<User, IUserAttribute> implements IUserAttribute {
   @AutoMap(() => [Role])
   @BelongsToMany(() => Role, () => UserRole)   //User.hasMany(Role);
   roles!: Role[];
+
+  // usermedia relationship
+  @AutoMap(() => [UserMedia])
+  @HasMany(() => UserMedia)
+  userMedia!: UserMedia[];
+
 
   @AutoMap()
   @Column({ type: DataType.STRING, allowNull: false })

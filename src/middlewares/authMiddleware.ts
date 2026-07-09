@@ -24,51 +24,81 @@ export const authMiddleware = (
 ): void => {
     try {
         
-        let token = req.cookies?.accessToken;
-
-        
-        if (!token) {
-            const authHeader = req.headers.authorization;
-            if (authHeader && authHeader.startsWith("Bearer ")) {
-                token = authHeader.split(" ")[1];
-            }
-        }
-
-        if (!token) {
-            throw new UserFriendlyException("Token is missing. Please log in.", 401);
-        }
-
-    
-        const decoded = JwtUtility.verifyToken(token) as CustomJwtPayload;
-
-        if (!decoded || !decoded.userId || decoded.tenantId === undefined) {
-            throw new UserFriendlyException("Unauthorized access: Invalid token payload", 401);
+        const sessionReq = req as any;
+        if (!sessionReq.session || !sessionReq.session.userId) {
+            throw new UserFriendlyException("Session expired or revoked. Please log in again.", 401);
         }
 
 
-        const trueTenantId = decoded.tenantId; 
+       const trueTenantId = sessionReq.session.tenantId; 
         const headerTenantIdStr = req.headers['x-tenant-id'];
         let finalTenantId = trueTenantId;
 
         if (headerTenantIdStr) {
             const headerTenantId = parseInt(headerTenantIdStr as string);
-            
-
             if (headerTenantId !== trueTenantId) {
                 throw new UserFriendlyException("Forbidden: You cannot access this tenant's data", 403);
             }
             finalTenantId = headerTenantId;
         }
 
-        
+      
         req.user = {
-            userId: decoded.userId,
+            userId: sessionReq.session.userId,
             tenantId: finalTenantId,
-            roles: decoded.roles || []
+            roles: sessionReq.session.roles || []
         };
 
+        
         next();
 
+// =======================================================
+
+        // let token = req.cookies?.accessToken;
+
+        
+        // if (!token) {
+        //     const authHeader = req.headers.authorization;
+        //     if (authHeader && authHeader.startsWith("Bearer ")) {
+        //         token = authHeader.split(" ")[1];
+        //     }
+        // }
+
+        // if (!token) {
+        //     throw new UserFriendlyException("Token is missing. Please log in.", 401);
+        // }
+
+    
+        // const decoded = JwtUtility.verifyToken(token) as CustomJwtPayload;
+
+        // if (!decoded || !decoded.userId || decoded.tenantId === undefined) {
+        //     throw new UserFriendlyException("Unauthorized access: Invalid token payload", 401);
+        // }
+
+
+        // const trueTenantId = decoded.tenantId; 
+        // const headerTenantIdStr = req.headers['x-tenant-id'];
+        // let finalTenantId = trueTenantId;
+
+        // if (headerTenantIdStr) {
+        //     const headerTenantId = parseInt(headerTenantIdStr as string);
+            
+
+        //     if (headerTenantId !== trueTenantId) {
+        //         throw new UserFriendlyException("Forbidden: You cannot access this tenant's data", 403);
+        //     }
+        //     finalTenantId = headerTenantId;
+        // }
+
+        
+        // req.user = {
+        //     userId: decoded.userId,
+        //     tenantId: finalTenantId,
+        //     roles: decoded.roles || []
+        // };
+
+        // next();
+// ======================================================
     } catch (error: any) {
         console.error("Auth Middleware Error:", error.message);
         

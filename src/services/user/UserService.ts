@@ -19,6 +19,8 @@ import { TenantResponseDto } from "../../dtos";
 import Role from "../../db/models/Role";
 import { LocaleKeys } from "../../constants/LocaleKeys";
 import { LocalizedException } from "../../dtos/common/LocalizedException";
+import { UserFilterRequestDto } from "../../dtos/user/UserFilterResponseDto";
+import { PaginationResponseDto } from "../../dtos/common/PaginationResponseDto";
 
 export class UserService {
   constructor(
@@ -26,6 +28,44 @@ export class UserService {
     private readonly roleRepo: RoleRepo = new RoleRepo(),
     private readonly tenantRepo: TenantRepo = new TenantRepo()
   ) {}
+
+  async getUsersByTenantPagination(
+    currentUser: any,
+    filterDto: UserFilterRequestDto
+  ): Promise<PaginationResponseDto<ResponseUserDto>> {
+    // Permission Check
+    if (!currentUser.roles.includes("Head")) {
+      throw new UserFriendlyException(
+        "Access Denied: Only Tenant Head can view these users",
+        403
+      );
+    }
+
+    // Tenant Check
+    if (filterDto.tenantId !== currentUser.tenantId) {
+      throw new UserFriendlyException(
+        "Access Denied: You can only view users of your own organization",
+        403
+      );
+    }
+
+    // Get data from repo
+    const result = await this.userRepo.getUsersByTenant(filterDto);
+
+    // Map to DTO
+    const mappedData = mapper.mapArray(result.data, User, ResponseUserDto);
+
+    return {
+      data: mappedData,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+      hasNext: result.hasNext,
+      hasPrev: result.hasPrev
+    };
+  }
+
 
   public async register(dto: RegisterDto): Promise<ResponseRegisterDto> {
     return await sequelize.transaction(async (transaction) => {
@@ -237,4 +277,7 @@ export class UserService {
 
     return mapper.map(newUser, User, ResponseUserDto) as ResponseUserDto;
   }
+
+  // ================================================================================
+
 }

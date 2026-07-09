@@ -15,14 +15,33 @@ import cookieParser from "cookie-parser";
 import { RedisStore } from "connect-redis";
 import { auditMiddleware } from "./middlewares/auditMiddleware";
 import { startCronJobs } from "./jobs";
+import path from "path";
+import { globalRateLimiter } from "./middlewares/rateLimiter";
 const app = express();
 app.use(cookieParser());
-
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 app.use(middleware.handle(i18next));
 
+const customRedisClient = {
+    get: async (key: string) => {
+        return await redisClient.client.get(key);
+    },
+    set: async (key: string, value: string, options?: any) => {
+        if (options?.PX) {
+            await redisClient.client.psetex(key, options.PX, value);
+        } else if (options?.EX) {
+            await redisClient.client.setex(key, options.EX, value);
+        } else {
+            await redisClient.client.set(key, value);
+        }
+    },
+    del: async (key: string) => {
+        await redisClient.client.del(key);
+    }
+};
 app.use(
     session({
-        store: new RedisStore({ client: redisClient.client }), 
+        store: new RedisStore({ client: customRedisClient as any, disableTouch: true}), 
         secret: "abcd",
         resave: false,
         saveUninitialized: false,
@@ -40,6 +59,7 @@ app.use(
 app.use(cors({
   origin: "http://localhost:5173", 
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  
   credentials: true 
 }));
 
@@ -52,11 +72,20 @@ app.use(express.urlencoded({ extended: true }));
 // ============================================================================
 // Swagger UI Setup
 // ============================================================================
+const swaggerCustomOptions = {
+  swaggerOptions: {
+    requestInterceptor: (request: any) => {
+      request.credentials = 'include';
+      return request;
+    }
+  }
+};
 app.use("/docs-swagger", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // ============================================================================
 // API Routes Setup
 // ============================================================================
+app.use("/api", globalRateLimiter);
 app.use("/api", mainRouter);
 
 app.use(GlobalErrorHandler);

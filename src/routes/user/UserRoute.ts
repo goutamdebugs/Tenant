@@ -3,7 +3,7 @@ import { UserController } from "../../controllers/user/UserController";
 import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
 import { auditMiddleware } from "../../middlewares/auditMiddleware";
 import { AsyncHandler } from "../../errorhandler/AsyncHandler";
-
+import { authRateLimiter } from "../../middlewares/rateLimiter";
 export class UserRoute {
   public router: express.Router;
   private controller: UserController;
@@ -21,17 +21,20 @@ export class UserRoute {
     // auth and audit middleware applied globally for the remaining routes
     this.router.use(authMiddleware);
     this.router.use(auditMiddleware);
+    this.setupLogoutRoute();
     this.setupGetAllUsersRoute();
     this.setupGetUserByIdRoute();
     this.setupUpdateUserRoute();
     this.setupDeleteUserRoute();
     this.setupGetUsersByTenantRoute();
     this.setupSignUpRoute();
+    this.setupGetUsersByTenantPaginationRoute()
   }
 
   private setupRegisterRoute(): void {
     this.router.post(
       "/register",
+      authRateLimiter,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.register(req.body);
         res.status(result.StatusCode || 201).json(result);
@@ -42,6 +45,7 @@ export class UserRoute {
   private setupCreateUserWithTenantRoute(): void {
     this.router.post(
       "/createuserwithtenant",
+      authRateLimiter,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.createUserWithTenant(req.body);
         res.status(result.StatusCode || 201).json(result);
@@ -122,6 +126,7 @@ export class UserRoute {
   private setupLoginRoute(): void {
     this.router.post(
       "/login",
+      authRateLimiter,
       AsyncHandler(async (req, res) => {
         const result = await this.controller.login(req.body, req as any);
         if (result.Success && result.Result?.token) {
@@ -137,6 +142,16 @@ export class UserRoute {
     );
   }
 
+  private setupLogoutRoute(): void {
+    this.router.post(
+      "/logout",
+      AsyncHandler(async (req: Request, res: Response) => {
+        const result = await this.controller.logout(req as any);
+        res.status(result.StatusCode || 200).json(result);
+      })
+    );
+  }
+
   private setupSignUpRoute(): void {
     this.router.post(
       "/signup",
@@ -147,4 +162,36 @@ export class UserRoute {
       })
     );
   }
+
+private setupGetUsersByTenantPaginationRoute(): void {
+  this.router.get(
+    "/getusersbytenantpagination",
+    AsyncHandler(async (req: AuthRequest, res: Response) => {
+      const tenantIdHeader = req.headers["x-tenant-id"] as string;
+      if (!tenantIdHeader) {
+        return res.status(400).json({ 
+          Success: false, 
+          Error: "x-tenant-id header is required" 
+        });
+      }
+
+      const result = await this.controller.getUsersByTenantPagination(
+        req as any,
+        tenantIdHeader,
+        parseInt(req.query.page as string) || 1,
+        parseInt(req.query.limit as string) || 10,
+        req.query.sortBy as string || "createdAt",
+        req.query.sortOrder as "ASC" | "DESC" || "DESC",
+        req.query.search as string || "",
+        req.query.role as string || "",
+        req.query.from as string || "",
+        req.query.to as string || ""
+      );
+
+      res.json(result);
+    })
+  );
+}
+
+
 }

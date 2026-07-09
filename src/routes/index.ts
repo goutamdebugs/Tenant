@@ -17,6 +17,8 @@ import { EditionRoute } from "./edition/EditionRoute";
 import { TenantRoute } from "./tenant/TenantRoute";
 import { UserRoute } from "./user/UserRoute";
 import { RoleRoute } from "./role/RoleRouter";
+import { MediaRoute } from "./media/MediaRoute";
+import { StreamMediaRoute } from "./media/StreamMediaRoute"; // Import the new StreamMediaRoute
 // Import Payment Route   
 import { PaymentRoute } from "./payment/PaymentRoute";  
 const router = express.Router();
@@ -67,7 +69,11 @@ const roleRouter = new RoleRoute(roleController)
 // Analytics Routes
 // ============================================================================
 router.use("/analytics", new AnalyticsRoute().router); 
-
+// ============================================================================
+// Media Routes
+// ============================================================================
+router.use("/media", new MediaRoute().router);
+router.use("/stream-media", new StreamMediaRoute().router);
 router.use("/roles",roleRouter.router)
 
 router.get("/health", (req, res) => {
