@@ -19,51 +19,59 @@ export class AuthRouter {
     // Public Routes (No authentication required)
     // ============================================================================
 
+    // Google OAuth redirect
+    this.router.get(
+      "/google",
+      AsyncHandler(async (req: Request, res: Response) => {
+        // Pass only req; controller handles redirect via req.res
+        await this.controller.googleLogin(req as any);
+      })
+    );
+
+    // Google OAuth Callback
+    this.router.get(
+      "/google/callback",
+      AsyncHandler(async (req: Request, res: Response) => {
+        const code = req.query.code as string;
+        const state = req.query.state as string;
+        // Pass only req; controller uses req.res for redirect/response
+        await this.controller.googleCallback(code, state, req as any);
+      })
+    );
+
     // Login
     this.router.post(
       "/login",
       authRateLimiter,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.login(req.body, req as any);
-        
-        // Set cookies if login successful
+
         if (result.Success && result.Result) {
           res.cookie("accessToken", result.Result.accessToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: "lax",
-            maxAge: 15 * 60 * 1000, // 15 minutes
+            maxAge: 15 * 60 * 1000,
           });
           res.cookie("refreshToken", result.Result.refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
             sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            maxAge: 7 * 24 * 60 * 60 * 1000,
           });
         }
-        
+
         res.status(result.StatusCode || 200).json(result);
       })
     );
-
-    // // Register
-    // this.router.post(
-    //   "/register",
-    //   authRateLimiter,
-    //   AsyncHandler(async (req: Request, res: Response) => {
-    //     const result = await this.controller.re(req.body);
-    //     res.status(result.StatusCode || 201).json(result);
-    //   })
-    // );
 
     // Refresh Token
     this.router.post(
       "/refresh-token",
       authRateLimiter,
       AsyncHandler(async (req: Request, res: Response) => {
-        // Get refresh token from body or cookie
         const refreshToken = req.body.refreshToken || req.cookies?.refreshToken;
-        
+
         if (!refreshToken) {
           return res.status(400).json({
             Success: false,
@@ -77,7 +85,6 @@ export class AuthRouter {
           req as any
         );
 
-        // Update cookies if refresh successful
         if (result.Success && result.Result) {
           res.cookie("accessToken", result.Result.accessToken, {
             httpOnly: true,
@@ -104,11 +111,10 @@ export class AuthRouter {
     // Logout
     this.router.post(
       "/logout",
-      authMiddleware, // Requires valid JWT
+      authMiddleware,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.logout(req as any);
-        
-        // Clear cookies
+
         res.clearCookie("accessToken", {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
@@ -119,7 +125,7 @@ export class AuthRouter {
           secure: process.env.NODE_ENV === "production",
           sameSite: "lax",
         });
-        
+
         res.status(result.StatusCode || 200).json(result);
       })
     );
@@ -127,11 +133,10 @@ export class AuthRouter {
     // Logout All Devices
     this.router.post(
       "/logout-all",
-      authMiddleware, // Requires valid JWT
+      authMiddleware,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.logoutAll(req as any);
-        
-        // Clear cookies
+
         res.clearCookie("accessToken", {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
@@ -142,7 +147,7 @@ export class AuthRouter {
           secure: process.env.NODE_ENV === "production",
           sameSite: "lax",
         });
-        
+
         res.status(result.StatusCode || 200).json(result);
       })
     );

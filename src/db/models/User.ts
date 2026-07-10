@@ -2,7 +2,7 @@ import { Table, Column, Model, DataType, ForeignKey, BelongsTo, BelongsToMany, H
 import { AutoMap } from "@automapper/classes";
 import Tenant from "./Tenant";
 import Role from "./Role";
-import {UserRole} from "./UserRole";
+import { UserRole } from "./UserRole";
 import UserMedia from "./UserMedia";
 
 export interface IUserAttribute {
@@ -12,6 +12,7 @@ export interface IUserAttribute {
   surname?: string;
   email: string;
   password: string;
+  googleId?: string|null;
   createdBy?: number;
   createdAt?: Date;
   updatedBy?: number;
@@ -21,11 +22,11 @@ export interface IUserAttribute {
 }
 // 2. Decorator config based on your style -- make sure that 
 //tsconfig.json e  -- //"experimentalDecorators": true,
-    
-                      //"emitDecoratorMetadata": true,
+
+//"emitDecoratorMetadata": true,
 @Table({ tableName: "users", timestamps: true, paranoid: true })
 class User extends Model<User, IUserAttribute> implements IUserAttribute {
-  
+
   @AutoMap()
   @Column({ type: DataType.INTEGER, autoIncrement: true, primaryKey: true })
   declare id: number;
@@ -64,6 +65,9 @@ class User extends Model<User, IUserAttribute> implements IUserAttribute {
   @Column({ type: DataType.STRING, allowNull: false })
   declare password: string;
 
+  @AutoMap()
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare googleId?: string;
   // @AutoMap()
   @Column(DataType.INTEGER)
   declare createdBy?: number;
@@ -78,12 +82,14 @@ class User extends Model<User, IUserAttribute> implements IUserAttribute {
 
   @AutoMap()
   declare createdAt: Date;
-  
+
   @AutoMap()
   declare updatedAt: Date;
-  
+
   // @AutoMap()
   declare deletedAt: Date;
+
+  
 }
 
 export default User;

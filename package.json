@@ -20,6 +20,7 @@
     "@automapper/core": "^8.8.1",
     "@automapper/sequelize": "^8.8.1",
     "@faker-js/faker": "^10.5.0",
+    "axios": "^1.18.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "connect-redis": "^9.0.0",

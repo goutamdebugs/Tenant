@@ -52,6 +52,15 @@ const includes = [roleInclude];
 }
 
 
+
+/**
+ * Find user by ID with roles included
+ */
+public async findByIdWithRoles(id: number): Promise<User | null> {
+  return await User.findByPk(id, {
+    include: [Role],
+  });
+}
   public async createUser(data: any) {
     return await User.create(data);
   }

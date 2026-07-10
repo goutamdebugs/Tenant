@@ -1,5 +1,5 @@
-import { Controller, Post, Body, Request, Tags, Route, Security } from "tsoa";
-import { Request as ExpressRequest } from "express";
+import { Controller, Post, Get, Body, Request, Tags, Route, Query, Security } from "tsoa"; // removed @Response
+import { Request as ExpressRequest } from "express"; // removed ExpressResponse
 import { LoginDto } from "../../dtos/user/LogInDto";
 import { ResponseDto } from "../../dtos/common/ResponseDto";
 import { ResponseUserDto } from "../../dtos/user/ResponseUserDto";
@@ -7,13 +7,118 @@ import { UserService } from "../../services/user/UserService";
 import { JwtUtility } from "../../shared/JwtUtility";
 import { RefreshTokenService } from "../../services/auth/RefreshTokenService";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
+import { GoogleOAuthService } from "../../services/auth/GoogleOAuthService";
+import User from "../../db/models/User"; // import User model
 
 @Route("auth")
 @Tags("Auth")
 export class AuthController extends Controller {
-  constructor(private readonly userService: UserService = new UserService()) {
+  constructor(
+    private readonly userService: UserService = new UserService(),
+    private readonly googleOAuthService: GoogleOAuthService = new GoogleOAuthService()
+  ) {
     super();
   }
+
+  @Get("google")
+  public async googleLogin(
+    @Request() req: ExpressRequest
+  ): Promise<void> {
+    const state = Math.random().toString(36).substring(2, 15);
+    const authUrl = this.googleOAuthService.getAuthUrl(state);
+    req.res?.redirect(authUrl); // use req.res
+  }
+
+  @Get("google/callback")
+  public async googleCallback(
+    @Query() code: string,
+    @Query() state: string,
+    @Request() req: ExpressRequest
+  ): Promise<void> {
+    const res = req.res;
+    try {
+       console.log('1. Google callback received with code:', code ? 'yes' : 'no');
+      if (!code) {
+        throw new Error('Authorization code is missing');
+      }
+
+       const googleUser = await this.googleOAuthService.handleGoogleCallback(code);
+    
+    
+    // Check fields
+    if (!googleUser.email) {
+      throw new Error('Email is required from Google');
+    }
+    if (!googleUser.name) {
+      throw new Error('Name is required from Google');
+    }
+    if (!googleUser.googleId) {
+      throw new Error('Google ID is required');
+    }
+
+      // Check if user exists
+      let user = await this.userService.getUserByEmail(googleUser.email);
+
+      if (!user) {
+        // New user - create tenant and assign Head role
+        const tenantName = googleUser.email.split('@')[1] || 'default';
+        user = await this.userService.createSocialUser({
+          email: googleUser.email,
+          name: googleUser.name,
+          googleId: googleUser.googleId,
+          tenantName: tenantName,
+        });
+      } else {
+        // Existing user - update googleId only
+        await this.userService.updateUserSocialInfo(user.id, {
+          googleId: googleUser.googleId,
+        });
+        // Reload user with roles using the model method
+        const userWithRoles = await this.userService.getUserModelWithRoles(user.id);
+        if (!userWithRoles) {
+          throw new Error('User not found after update');
+        }
+        user = userWithRoles as any; // cast to any or keep as User model
+      }
+
+      // Now user is a full model with roles
+      const roles = (user as any).roles ? (user as any).roles.map((r: any) => r.name) : [];
+
+      const accessToken = JwtUtility.generateAccessToken({
+        userId: (user as any).id,
+        tenantId: (user as any).tenantId,
+        roles,
+      });
+
+      const refreshToken = JwtUtility.generateRefreshToken();
+
+      const refreshTokenService = new RefreshTokenService();
+      await refreshTokenService.storeToken(refreshToken, {
+        userId: (user as any).id,
+        tenantId: (user as any).tenantId,
+        roles,
+      });
+
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      const redirectUrl = `${frontendUrl}/auth/callback?accessToken=${accessToken}&refreshToken=${refreshToken}`;
+
+      res?.redirect(redirectUrl);
+    } catch (error: any) {
+      console.error('Full Google OAuth error:', error);
+    console.error('Error message:', error.message);
+    console.error('Error stack:', error.stack);
+    
+    // যদি Validation error হয়, তার details দেখুন
+    if (error.name === 'SequelizeValidationError') {
+      console.error('Validation errors:', error.errors);
+    }
+    
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    res?.redirect(`${frontendUrl}/auth/callback?error=${encodeURIComponent(error.message)}`);
+    }
+  }
+
+  // ... rest of your existing methods (login, refresh-token, logout, logout-all) remain unchanged
 
   @Post("login")
   public async login(
@@ -188,4 +293,29 @@ export class AuthController extends Controller {
 
     return ResponseDto.GetResult(null);
   }
+
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
