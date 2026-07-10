@@ -1,23 +1,26 @@
-import jwt from "jsonwebtoken";
+import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 
 export class JwtUtility {
-  
-  private static readonly EXPIRES_IN = "1d";
+    private static readonly JWT_SECRET = process.env.JWT_SECRET || 'your-jwt-secret';
+    private static readonly ACCESS_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || '15m';
 
-
-  private static readonly SECRET = (() => {
-    if (!process.env.JWT_SECRET) {
-      console.warn(" WARNING: JWT_SECRET is missing in environment variables. Falling back to the default secret.");
-      return "goutam"; 
+    static generateAccessToken(payload: { userId: number; tenantId: number; roles: string[] }): string {
+        return jwt.sign(payload, this.JWT_SECRET, { expiresIn: this.ACCESS_EXPIRY } as jwt.SignOptions);
     }
-    return process.env.JWT_SECRET;
-  })();
 
-  public static generateToken(payload: { userId: number; tenantId: number, roles: string[] }): string {
-    return jwt.sign(payload, this.SECRET, { expiresIn: this.EXPIRES_IN });
-  }
+    static generateRefreshToken(): string {
+        return crypto.randomBytes(40).toString('hex');
+    }
 
-  public static verifyToken(token: string): any {
-    return jwt.verify(token, this.SECRET);
-  }
+    static verifyAccessToken(token: string): any {
+        try {
+            return jwt.verify(token, this.JWT_SECRET);
+        } catch (error: any) {
+            if (error.name === 'TokenExpiredError') {
+                throw new Error('TOKEN_EXPIRED');
+            }
+            throw new Error('TOKEN_INVALID');
+        }
+    }
 }

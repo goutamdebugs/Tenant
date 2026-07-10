@@ -361,100 +361,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"ResponseDto__token-string--user-ResponseUserDto_-or-null_": {
-				"properties": {
-					"Error": {},
-					"Result": {
-						"properties": {
-							"user": {
-								"$ref": "#/components/schemas/ResponseUserDto"
-							},
-							"token": {
-								"type": "string"
-							}
-						},
-						"required": [
-							"user",
-							"token"
-						],
-						"type": "object",
-						"nullable": true
-					},
-					"Success": {
-						"type": "boolean"
-					},
-					"TargetUrl": {
-						"type": "string",
-						"nullable": true
-					},
-					"UnAuthorizedRequest": {
-						"type": "boolean"
-					},
-					"StatusCode": {
-						"type": "number",
-						"format": "double"
-					},
-					"LogError": {}
-				},
-				"required": [
-					"Error",
-					"Success",
-					"UnAuthorizedRequest"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"LoginDto": {
-				"properties": {
-					"tenantName": {
-						"type": "string"
-					},
-					"email": {
-						"type": "string"
-					},
-					"password": {
-						"type": "string"
-					}
-				},
-				"required": [
-					"tenantName",
-					"email",
-					"password"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"ResponseDto_null_": {
-				"properties": {
-					"Error": {},
-					"Result": {
-						"anyOf": [],
-						"nullable": true
-					},
-					"Success": {
-						"type": "boolean"
-					},
-					"TargetUrl": {
-						"type": "string",
-						"nullable": true
-					},
-					"UnAuthorizedRequest": {
-						"type": "boolean"
-					},
-					"StatusCode": {
-						"type": "number",
-						"format": "double"
-					},
-					"LogError": {}
-				},
-				"required": [
-					"Error",
-					"Success",
-					"UnAuthorizedRequest"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
 			"ResponseDto__user-ResponseUserDto_-or-null_": {
 				"properties": {
 					"Error": {},
@@ -1130,13 +1036,154 @@
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"ResponseDto__accessToken-string--refreshToken-string--user-ResponseUserDto_-or-null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"properties": {
+							"user": {
+								"$ref": "#/components/schemas/ResponseUserDto"
+							},
+							"refreshToken": {
+								"type": "string"
+							},
+							"accessToken": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"user",
+							"refreshToken",
+							"accessToken"
+						],
+						"type": "object",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"LoginDto": {
+				"properties": {
+					"tenantName": {
+						"type": "string"
+					},
+					"email": {
+						"type": "string"
+					},
+					"password": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"tenantName",
+					"email",
+					"password"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto__accessToken-string--refreshToken-string_-or-null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"properties": {
+							"refreshToken": {
+								"type": "string"
+							},
+							"accessToken": {
+								"type": "string"
+							}
+						},
+						"required": [
+							"refreshToken",
+							"accessToken"
+						],
+						"type": "object",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_null_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"anyOf": [],
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
 			}
 		},
 		"securitySchemes": {
-			"cookieAuth": {
-				"type": "apiKey",
-				"in": "cookie",
-				"name": "connect.sid"
+			"jwt": {
+				"type": "http",
+				"scheme": "bearer",
+				"bearerFormat": "JWT"
 			}
 		}
 	},
@@ -1386,64 +1433,6 @@
 						}
 					}
 				]
-			}
-		},
-		"/users/login": {
-			"post": {
-				"operationId": "Login",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ResponseDto__token-string--user-ResponseUserDto_-or-null_"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"User"
-				],
-				"security": [],
-				"parameters": [],
-				"requestBody": {
-					"required": true,
-					"content": {
-						"application/json": {
-							"schema": {
-								"$ref": "#/components/schemas/LoginDto"
-							}
-						}
-					}
-				}
-			}
-		},
-		"/users/logout": {
-			"post": {
-				"operationId": "Logout",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ResponseDto_null_"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"User"
-				],
-				"security": [
-					{
-						"jwt": []
-					}
-				],
-				"parameters": []
 			}
 		},
 		"/users/signup": {
@@ -2440,6 +2429,130 @@
 						}
 					}
 				]
+			}
+		},
+		"/auth/login": {
+			"post": {
+				"operationId": "Login",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto__accessToken-string--refreshToken-string--user-ResponseUserDto_-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				],
+				"security": [],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/LoginDto"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/refresh-token": {
+			"post": {
+				"operationId": "RefreshToken",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto__accessToken-string--refreshToken-string_-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				],
+				"security": [],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"refreshToken": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"refreshToken"
+								],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/logout": {
+			"post": {
+				"operationId": "Logout",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
+			}
+		},
+		"/auth/logout-all": {
+			"post": {
+				"operationId": "LogoutAll",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Auth"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
 			}
 		},
 		"/analytics/dashboard/{tenantId}": {

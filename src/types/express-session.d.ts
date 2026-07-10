@@ -1,9 +1,13 @@
-import "express-session";
+import { UserPayload } from '../interfaces/UserPayload';
 
-declare module "express-session" {
-  interface SessionData {
-    userId: number;
-    tenantId: number;
-    roles: string[];
-  }
+declare global {
+    namespace Express {
+        interface Request {
+            user?: {
+                userId: number;
+                tenantId: number;
+                roles: string[];
+            };
+        }
+    }
 }

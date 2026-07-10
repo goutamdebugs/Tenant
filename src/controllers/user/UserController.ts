@@ -16,6 +16,7 @@ import { LocaleKeys } from "../../constants/LocaleKeys";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
 import { FilterUserDto } from "../../dtos/user/FilterUserDto";
 import { UserFilterRequestDto } from "../../dtos/user/UserFilterResponseDto";
+import { RefreshTokenService } from "../../services/auth/RefreshTokenService";
 
 @Route("users")
 @Tags("User")
@@ -82,76 +83,6 @@ export class UserController extends Controller {
 
     const result = await this.userService.getUsersByTenant(tenantId, req.user!);
     return ResponseDto.GetResult(result);
-  }
-
-  @Post("login")
-  public async login(
-    @Body() requestBody: LoginDto,
-    @Request() req: ExpressRequest
-  ): Promise<ResponseDto<{ token: string; user: ResponseUserDto } | null>> {
-    const user = await this.userService.authenticateUser(
-      requestBody.tenantName,
-      requestBody.email,
-      requestBody.password
-    );
-
-    const sessionReq = req as any;
-    const roles = user.roles ? user.roles.map((r: any) => r.name) : [];
-
-    // session and token logic remain here – they are response‑side concerns
-    if (sessionReq.session) {
-      sessionReq.session.userId = user.id;
-      sessionReq.session.tenantId = user.tenantId;
-      sessionReq.session.roles = roles;
-
-      
-      await new Promise<void>((resolve, reject) => {
-        sessionReq.session.save((err: any) => {
-          if (err) {
-            console.error("Session save error:", err);
-            reject(new UserFriendlyException("Failed to create session", 500));
-          } else {
-            resolve();
-          }
-        });
-      });
-    }
-
-    const token = JwtUtility.generateToken({
-      userId: user.id,
-      tenantId: user.tenantId,
-      roles,
-    });
-
-    return ResponseDto.GetResult({ token, user });
-  }
-
-  @Post("logout")
-  @Security("jwt")
-  public async logout(
-    @Request() req: ExpressRequest
-  ): Promise<ResponseDto<null>> {
-    const sessionReq = req as any;
-
-    
-    if (sessionReq.session) {
-      sessionReq.session.destroy((err: any) => {
-        if (err) console.error("Session destruction error:", err);
-      });
-    }
-
-    
-    if (req.res) {
-      const cookieOptions = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax" as const,
-      };
-      req.res.clearCookie("accessToken", cookieOptions);
-      req.res.clearCookie("connect.sid", cookieOptions);
-    }
-
-    return ResponseDto.GetResult(null);
   }
 
   @Post("signup")

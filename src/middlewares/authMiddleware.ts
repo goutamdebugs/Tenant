@@ -1,13 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { JwtPayload } from "jsonwebtoken";
-import { UserFriendlyException } from "../dtos/common/UserFriendlyException";
 import { JwtUtility } from "../shared/JwtUtility";
-
-export interface CustomJwtPayload extends JwtPayload {
-    userId: number;
-    tenantId: number;
-    roles: string[];
-}
+import { UserFriendlyException } from "../dtos/common/UserFriendlyException";
 
 export interface AuthRequest extends Request {
     user?: {
@@ -23,165 +16,50 @@ export const authMiddleware = (
     next: NextFunction
 ): void => {
     try {
-        
-        const sessionReq = req as any;
-        if (!sessionReq.session || !sessionReq.session.userId) {
-            throw new UserFriendlyException("Session expired or revoked. Please log in again.", 401);
+        // Get token from Authorization header
+        let token = req.headers.authorization;
+        if (!token || !token.startsWith('Bearer ')) {
+            throw new UserFriendlyException("Access token required", 401);
         }
 
-
-       const trueTenantId = sessionReq.session.tenantId; 
-        const headerTenantIdStr = req.headers['x-tenant-id'];
-        let finalTenantId = trueTenantId;
-
-        if (headerTenantIdStr) {
-            const headerTenantId = parseInt(headerTenantIdStr as string);
-            if (headerTenantId !== trueTenantId) {
-                throw new UserFriendlyException("Forbidden: You cannot access this tenant's data", 403);
+        token = token.split(' ')[1];
+        if (!token) {
+            throw new UserFriendlyException("Access token required", 401);
+        }
+        // Verify token
+        let decoded: any;
+        try {
+            decoded = JwtUtility.verifyAccessToken(token);
+        } catch (error: any) {
+            if (error.message === 'TOKEN_EXPIRED') {
+                throw new UserFriendlyException("Access token expired", 401);
             }
-            finalTenantId = headerTenantId;
+            throw new UserFriendlyException("Invalid access token", 401);
         }
 
-      
+        // Set user data in request
         req.user = {
-            userId: sessionReq.session.userId,
-            tenantId: finalTenantId,
-            roles: sessionReq.session.roles || []
+            userId: decoded.userId,
+            tenantId: decoded.tenantId,
+            roles: decoded.roles || []
         };
 
-        
+        // Optional: Verify tenant header matches
+        const headerTenantId = parseInt(req.headers['x-tenant-id'] as string);
+        if (headerTenantId && headerTenantId !== decoded.tenantId) {
+            throw new UserFriendlyException("Tenant mismatch", 403);
+        }
+
         next();
-
-// =======================================================
-
-        // let token = req.cookies?.accessToken;
-
-        
-        // if (!token) {
-        //     const authHeader = req.headers.authorization;
-        //     if (authHeader && authHeader.startsWith("Bearer ")) {
-        //         token = authHeader.split(" ")[1];
-        //     }
-        // }
-
-        // if (!token) {
-        //     throw new UserFriendlyException("Token is missing. Please log in.", 401);
-        // }
-
-    
-        // const decoded = JwtUtility.verifyToken(token) as CustomJwtPayload;
-
-        // if (!decoded || !decoded.userId || decoded.tenantId === undefined) {
-        //     throw new UserFriendlyException("Unauthorized access: Invalid token payload", 401);
-        // }
-
-
-        // const trueTenantId = decoded.tenantId; 
-        // const headerTenantIdStr = req.headers['x-tenant-id'];
-        // let finalTenantId = trueTenantId;
-
-        // if (headerTenantIdStr) {
-        //     const headerTenantId = parseInt(headerTenantIdStr as string);
-            
-
-        //     if (headerTenantId !== trueTenantId) {
-        //         throw new UserFriendlyException("Forbidden: You cannot access this tenant's data", 403);
-        //     }
-        //     finalTenantId = headerTenantId;
-        // }
-
-        
-        // req.user = {
-        //     userId: decoded.userId,
-        //     tenantId: finalTenantId,
-        //     roles: decoded.roles || []
-        // };
-
-        // next();
-// ======================================================
     } catch (error: any) {
-        console.error("Auth Middleware Error:", error.message);
-        
-        
         const statusCode = error.statusCode || 401;
-        
         res.status(statusCode).json({
             Success: false,
             Result: null,
-            Error: error.message || "Unauthorized: Invalid or expired token",
-            UnAuthorizedRequest: statusCode === 401, 
-            StatusCode: statusCode
+            Error: error.message || "Unauthorized",
+            UnAuthorizedRequest: statusCode === 401,
+            StatusCode: statusCode,
+            Code: error.code || null
         });
     }
 };
-
-
-// export const authMiddleware = (
-//     req: AuthRequest,
-//     res: Response,
-//     next: NextFunction
-// ): void => {
-//     try {
-    
-//         const sessionReq = req as any; 
-        
-//         if (!sessionReq.session || !sessionReq.session.userId) {
-//             throw new UserFriendlyException("Session expired or revoked. Please log in again.", 401);
-//         }
-
-
-//         let token = req.cookies?.accessToken;
-//         if (!token) {
-//             const authHeader = req.headers.authorization;
-//             if (authHeader && authHeader.startsWith("Bearer ")) {
-//                 token = authHeader.split(" ")[1];
-//             }
-//         }
-
-//         if (!token) {
-//             throw new UserFriendlyException("Token is missing. Please log in.", 401);
-//         }
-//         const decoded = JwtUtility.verifyToken(token) as CustomJwtPayload;
-
-//         if (!decoded || !decoded.userId || decoded.tenantId === undefined) {
-//             throw new UserFriendlyException("Unauthorized access: Invalid token payload", 401);
-//         }
-
-    
-//         if (sessionReq.session.userId !== decoded.userId) {
-//              throw new UserFriendlyException("Session and Token mismatch! Security breach detected.", 403);
-//         }
-
-//         const trueTenantId = decoded.tenantId; 
-//         const headerTenantIdStr = req.headers['x-tenant-id'];
-//         let finalTenantId = trueTenantId;
-
-//         if (headerTenantIdStr) {
-//             const headerTenantId = parseInt(headerTenantIdStr as string);
-//             if (headerTenantId !== trueTenantId) {
-//                 throw new UserFriendlyException("Forbidden: You cannot access this tenant's data", 403);
-//             }
-//             finalTenantId = headerTenantId;
-//         }
-
-//         req.user = {
-//             userId: decoded.userId,
-//             tenantId: finalTenantId,
-//             roles: decoded.roles || []
-//         };
-
-//         next();
-
-//     } catch (error: any) {
-//         console.error("Auth Middleware Error:", error.message);
-//         const statusCode = error.statusCode || 401;
-        
-//         res.status(statusCode).json({
-//             Success: false,
-//             Result: null,
-//             Error: error.message || "Unauthorized: Invalid or expired token",
-//             UnAuthorizedRequest: statusCode === 401, 
-//             StatusCode: statusCode
-//         });
-//     }
-// };

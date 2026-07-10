@@ -1,9 +1,7 @@
 {
   "entryFile": "src/index.ts",
-  "noImplicitAdditionalProperties": "throw-on-extras", 
-  "controllerPathGlobs": [
-    "src/controllers/**/*.ts"
-  ],
+  "noImplicitAdditionalProperties": "throw-on-extras",
+  "controllerPathGlobs": ["src/controllers/**/*.ts"],
   "routes": {
     "routesDir": "src/routes"
   },
@@ -11,12 +9,12 @@
     "outputDirectory": "src/swagger",
     "specVersion": 3,
     "basePath": "/api",
-   "securityDefinitions": {
-      "cookieAuth": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "connect.sid"
+    "securityDefinitions": {
+      "jwt": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }
-  }
+}

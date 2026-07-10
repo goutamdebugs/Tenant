@@ -1,35 +1,46 @@
 import express from "express";
-import { AnalyticsRoute } from "./analytics/AnalyticsRoute"
-import { auditMiddleware } from '../middlewares/auditMiddleware';
+import { AnalyticsRoute } from "./analytics/AnalyticsRoute";
+import { AuthRouter } from "./auth/authRouter";   
+import { UserRoute } from "./user/UserRoute";
 
 // Import Services
 import { EditionService } from "../services/edition/EditionService";
 import { TenantService } from "../services/tenant/TenantService";
 import { UserService } from "../services/user/UserService";
 import { RoleService } from "../services/role/RoleService";
+
 // Import Controllers
 import { EditionController } from "../controllers/edition/EditionController";
 import { TenantController } from "../controllers/tenant/TenantController";
 import { UserController } from "../controllers/user/UserController";
 import { RoleController } from "../controllers/role/RoleController";
+import { AuthController } from "../controllers/auth/AuthController"; 
+
 // Import Routes
 import { EditionRoute } from "./edition/EditionRoute";
 import { TenantRoute } from "./tenant/TenantRoute";
-import { UserRoute } from "./user/UserRoute";
 import { RoleRoute } from "./role/RoleRouter";
 import { MediaRoute } from "./media/MediaRoute";
-import { StreamMediaRoute } from "./media/StreamMediaRoute"; // Import the new StreamMediaRoute
-// Import Payment Route   
-import { PaymentRoute } from "./payment/PaymentRoute";  
+import { StreamMediaRoute } from "./media/StreamMediaRoute";
+import { PaymentRoute } from "./payment/PaymentRoute";
+
 const router = express.Router();
-router.use(auditMiddleware);
+
+// ============================================================================
+// Auth Routes (Public) - Mounted under /auth
+// ============================================================================
+const userService = new UserService();
+const userController = new UserController(userService);
+const authController = new AuthController(userService);   
+const authRouter = new AuthRouter(authController);        
+router.use("/auth", authRouter.router);
+
 // ============================================================================
 // Edition Routes
 // ============================================================================
 const editionService = new EditionService();
 const editionController = new EditionController(editionService);
 const editionRoute = new EditionRoute(editionController);
-
 router.use("/editions", editionRoute.router);
 
 // ============================================================================
@@ -38,49 +49,46 @@ router.use("/editions", editionRoute.router);
 const tenantService = new TenantService();
 const tenantController = new TenantController(tenantService);
 const tenantRoute = new TenantRoute(tenantController);
-
 router.use("/tenants", tenantRoute.router);
 
 // ============================================================================
-// User Routes
+// User Management Routes (Protected CRUD) - Mounted under /users
 // ============================================================================
-const userService = new UserService()
-const userController = new UserController(userService)
-const userRoute = new UserRoute(userController)
+const userRouter = new UserRoute(userController);
+router.use("/users", userRouter.router);
+
 // ============================================================================
-// Payment Routes 
+// Payment Routes
 // ============================================================================
 router.use("/payment", new PaymentRoute().router);
-
-
-
-router.use("/users", userRoute.router);
-//POST   /users/login
-//GET    /users/tenant/:tenantId
 
 // ============================================================================
 // Role Routes
 // ============================================================================
-const roleService = new RoleService()
-const roleController = new RoleController(roleService)
-const roleRouter = new RoleRoute(roleController)
+const roleService = new RoleService();
+const roleController = new RoleController(roleService);
+const roleRouter = new RoleRoute(roleController);
+router.use("/roles", roleRouter.router);
 
 // ============================================================================
 // Analytics Routes
 // ============================================================================
-router.use("/analytics", new AnalyticsRoute().router); 
+router.use("/analytics", new AnalyticsRoute().router);
+
 // ============================================================================
 // Media Routes
 // ============================================================================
 router.use("/media", new MediaRoute().router);
 router.use("/stream-media", new StreamMediaRoute().router);
-router.use("/roles",roleRouter.router)
 
+// ============================================================================
+// Health Check
+// ============================================================================
 router.get("/health", (req, res) => {
   res.status(200).json({
     status: "OK",
     message: "Server is running",
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 
