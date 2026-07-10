@@ -29,23 +29,23 @@ export class AuthController extends Controller {
     req.res?.redirect(authUrl); // use req.res
   }
 
-  @Get("google/callback")
-  public async googleCallback(
-    @Query() code: string,
-    @Query() state: string,
-    @Request() req: ExpressRequest
-  ): Promise<void> {
-    const res = req.res;
-    try {
-       console.log('1. Google callback received with code:', code ? 'yes' : 'no');
-      if (!code) {
-        throw new Error('Authorization code is missing');
-      }
+@Get("google/callback")
+public async googleCallback(
+  @Query() code: string,
+  @Query() state: string,
+  @Request() req: ExpressRequest
+): Promise<void> {
+  const res = req.res;
+  try {
+    // 1. Check if code exists
+    if (!code) {
+      throw new Error('Authorization code is missing');
+    }
 
-       const googleUser = await this.googleOAuthService.handleGoogleCallback(code);
-    
-    
-    // Check fields
+    // 2. Get user info from Google
+    const googleUser = await this.googleOAuthService.handleGoogleCallback(code);
+
+    // 3. Validate required fields
     if (!googleUser.email) {
       throw new Error('Email is required from Google');
     }
@@ -56,67 +56,71 @@ export class AuthController extends Controller {
       throw new Error('Google ID is required');
     }
 
-      // Check if user exists
-      let user = await this.userService.getUserByEmail(googleUser.email);
+    // 4. Check if user exists
+    let user = await this.userService.getUserByEmail(googleUser.email);
 
-      if (!user) {
-        // New user - create tenant and assign Head role
-        const tenantName = googleUser.email.split('@')[1] || 'default';
-        user = await this.userService.createSocialUser({
-          email: googleUser.email,
-          name: googleUser.name,
-          googleId: googleUser.googleId,
-          tenantName: tenantName,
-        });
-      } else {
-        // Existing user - update googleId only
-        await this.userService.updateUserSocialInfo(user.id, {
-          googleId: googleUser.googleId,
-        });
-        // Reload user with roles using the model method
-        const userWithRoles = await this.userService.getUserModelWithRoles(user.id);
-        if (!userWithRoles) {
-          throw new Error('User not found after update');
-        }
-        user = userWithRoles as any; // cast to any or keep as User model
+    if (!user) {
+      // 5. New user - create tenant and assign Head role
+      const tenantName = googleUser.email.split('@')[1] || 'default';
+      user = await this.userService.createSocialUser({
+        email: googleUser.email,
+        name: googleUser.name,
+        googleId: googleUser.googleId,
+        tenantName: tenantName,
+      });
+    } else {
+      // 6. Existing user - update googleId only
+      await this.userService.updateUserSocialInfo(user.id, {
+        googleId: googleUser.googleId,
+      });
+
+      // 7. Reload user with roles
+      const userWithRoles = await this.userService.getUserModelWithRoles(user.id);
+      if (!userWithRoles) {
+        throw new Error('User not found after update');
       }
+      user = userWithRoles as any;
+    }
 
-      // Now user is a full model with roles
-      const roles = (user as any).roles ? (user as any).roles.map((r: any) => r.name) : [];
+    // 8. Extract roles safely
+    const roles = (user as any).roles && Array.isArray((user as any).roles)
+      ? (user as any).roles.map((r: any) => r.name)
+      : [];
 
-      const accessToken = JwtUtility.generateAccessToken({
-        userId: (user as any).id,
-        tenantId: (user as any).tenantId,
-        roles,
-      });
+    // 9. Generate JWT tokens
+    const accessToken = JwtUtility.generateAccessToken({
+      userId: (user as any).id,
+      tenantId: (user as any).tenantId,
+      roles,
+    });
 
-      const refreshToken = JwtUtility.generateRefreshToken();
+    const refreshToken = JwtUtility.generateRefreshToken();
 
-      const refreshTokenService = new RefreshTokenService();
-      await refreshTokenService.storeToken(refreshToken, {
-        userId: (user as any).id,
-        tenantId: (user as any).tenantId,
-        roles,
-      });
+    // 10. Store refresh token in Redis
+    const refreshTokenService = new RefreshTokenService();
+    await refreshTokenService.storeToken(refreshToken, {
+      userId: (user as any).id,
+      tenantId: (user as any).tenantId,
+      roles,
+    });
 
-      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-      const redirectUrl = `${frontendUrl}/auth/callback?accessToken=${accessToken}&refreshToken=${refreshToken}`;
+    // 11. Redirect to frontend with tokens
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const redirectUrl = `${frontendUrl}/auth/callback?accessToken=${accessToken}&refreshToken=${refreshToken}`;
 
-      res?.redirect(redirectUrl);
-    } catch (error: any) {
-      console.error('Full Google OAuth error:', error);
-    console.error('Error message:', error.message);
-    console.error('Error stack:', error.stack);
-    
-    // যদি Validation error হয়, তার details দেখুন
-    if (error.name === 'SequelizeValidationError') {
+    res?.redirect(redirectUrl);
+  } catch (error: any) {
+  
+    if (error.name === 'SequelizeValidationError' || error.name === 'SequelizeUniqueConstraintError') {
       console.error('Validation errors:', error.errors);
     }
-    
+
+    // 13. Redirect to frontend with error
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    res?.redirect(`${frontendUrl}/auth/callback?error=${encodeURIComponent(error.message)}`);
-    }
+    const errorMessage = encodeURIComponent(error.message || 'Authentication failed');
+    res?.redirect(`${frontendUrl}/auth/callback?error=${errorMessage}`);
   }
+}
 
   // ... rest of your existing methods (login, refresh-token, logout, logout-all) remain unchanged
 

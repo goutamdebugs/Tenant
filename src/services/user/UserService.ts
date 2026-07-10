@@ -57,75 +57,52 @@ public async createSocialUser(data: {
   tenantName: string;
 }): Promise<User> {
   return await sequelize.transaction(async (transaction) => {
-    // 1. Check if user already exists
+    // Check if user already exists (important!)
     let user = await User.findOne({
       where: { email: data.email },
       transaction,
     });
 
-    // 2. If user exists, update googleId and return
+    // If user exists, update and return
     if (user) {
-      await user.update(
-        {
-          googleId: data.googleId || user.googleId,
-          name: data.name || user.name,
-        },
-        { transaction }
-      );
-      await user.reload({
-        include: [Role],
-        transaction,
-      });
+      await user.update({
+        googleId: data.googleId || user.googleId,
+        name: data.name || user.name,
+      }, { transaction });
+      await user.reload({ include: [Role], transaction });
       return user;
     }
 
-    // 3. If user doesn't exist, create new tenant and user
     // Create new tenant
-    const tenant = await Tenant.create(
-      {
-        name: data.tenantName,
-        displayName: data.tenantName,
-      },
-      { transaction }
-    );
+    const tenant = await Tenant.create({
+      name: data.tenantName,
+      displayName: data.tenantName,
+    }, { transaction });
 
-    // Generate random password
+    // Create new user
     const hashedPassword = await bcrypt.hash(
       Math.random().toString(36).substring(2, 15),
       10
     );
 
-    // Create new user
-    user = await User.create(
-      {
-        tenantId: tenant.id,
-        email: data.email,
-        name: data.name,
-        googleId: data.googleId || null,
-        password: hashedPassword,
-      },
-      { transaction }
-    );
+    user = await User.create({
+      tenantId: tenant.id,
+      email: data.email,
+      name: data.name,
+      googleId: data.googleId || null,
+      password: hashedPassword,
+    }, { transaction });
 
-    // Assign "Head" role
+    // Assign Head role
     const headRole = await Role.findOne({
       where: { name: 'Head' },
       transaction,
     });
-    if (!headRole) {
-      throw new UserFriendlyException(
-        'Role "Head" not configured in system. Please seed roles first.',
-        500
-      );
+    if (headRole) {
+      await user.$add('roles', headRole, { transaction });
     }
-    await user.$add('roles', headRole, { transaction });
 
-    // Reload with roles
-    await user.reload({
-      include: [Role],
-      transaction,
-    });
-
+    await user.reload({ include: [Role], transaction });
     return user;
   });
 }
