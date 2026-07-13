@@ -1250,6 +1250,349 @@
 				],
 				"type": "object",
 				"additionalProperties": false
+			},
+			"ResponsePolicyDto": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"effect": {
+						"type": "string"
+					},
+					"subjectRoles": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"resourceType": {
+						"type": "string"
+					},
+					"resourceDepartment": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"isActive": {
+						"type": "boolean"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"effect",
+					"subjectRoles",
+					"resourceType",
+					"action",
+					"isActive",
+					"createdAt",
+					"updatedAt"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_ResponsePolicyDto_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/ResponsePolicyDto"
+							}
+						],
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"CreatePolicyDto": {
+				"properties": {
+					"tenantId": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"effect": {
+						"type": "string"
+					},
+					"subjectRoles": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"resourceType": {
+						"type": "string"
+					},
+					"resourceDepartment": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"isActive": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"tenantId",
+					"name",
+					"effect",
+					"subjectRoles",
+					"resourceType",
+					"action"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_ResponsePolicyDto-Array_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"items": {
+							"$ref": "#/components/schemas/ResponsePolicyDto"
+						},
+						"type": "array",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Partial_CreatePolicyDto_": {
+				"properties": {
+					"tenantId": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"effect": {
+						"type": "string"
+					},
+					"subjectRoles": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"resourceType": {
+						"type": "string"
+					},
+					"resourceDepartment": {
+						"type": "string"
+					},
+					"action": {
+						"type": "string"
+					},
+					"isActive": {
+						"type": "boolean"
+					}
+				},
+				"type": "object",
+				"description": "Make all properties in T optional"
+			},
+			"ResponseResourceDto": {
+				"properties": {
+					"id": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string"
+					},
+					"classification": {
+						"type": "string"
+					},
+					"department": {
+						"type": "string"
+					},
+					"ownerId": {
+						"type": "number",
+						"format": "double"
+					},
+					"createdAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"updatedAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"type",
+					"classification",
+					"ownerId",
+					"createdAt",
+					"updatedAt"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_ResponseResourceDto_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/ResponseResourceDto"
+							}
+						],
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"CreateResourceDto": {
+				"properties": {
+					"tenantId": {
+						"type": "number",
+						"format": "double"
+					},
+					"name": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string"
+					},
+					"classification": {
+						"type": "string"
+					},
+					"department": {
+						"type": "string"
+					},
+					"ownerId": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": [
+					"tenantId",
+					"name",
+					"type",
+					"classification",
+					"ownerId"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ResponseDto_ResponseResourceDto-Array_": {
+				"properties": {
+					"Error": {},
+					"Result": {
+						"items": {
+							"$ref": "#/components/schemas/ResponseResourceDto"
+						},
+						"type": "array",
+						"nullable": true
+					},
+					"Success": {
+						"type": "boolean"
+					},
+					"TargetUrl": {
+						"type": "string",
+						"nullable": true
+					},
+					"UnAuthorizedRequest": {
+						"type": "boolean"
+					},
+					"StatusCode": {
+						"type": "number",
+						"format": "double"
+					},
+					"LogError": {}
+				},
+				"required": [
+					"Error",
+					"Success",
+					"UnAuthorizedRequest"
+				],
+				"type": "object",
+				"additionalProperties": false
 			}
 		},
 		"securitySchemes": {
@@ -2858,6 +3201,206 @@
 						}
 					}
 				]
+			}
+		},
+		"/abac/policies": {
+			"post": {
+				"operationId": "CreatePolicy",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_ResponsePolicyDto_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreatePolicyDto"
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"operationId": "GetPolicies",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_ResponsePolicyDto-Array_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
+			}
+		},
+		"/abac/policies/{id}": {
+			"put": {
+				"operationId": "UpdatePolicy",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_string-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Partial_CreatePolicyDto_"
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "DeletePolicy",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_string-or-null_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"format": "double",
+							"type": "number"
+						}
+					}
+				]
+			}
+		},
+		"/abac/resources": {
+			"post": {
+				"operationId": "CreateResource",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_ResponseResourceDto_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/CreateResourceDto"
+							}
+						}
+					}
+				}
+			},
+			"get": {
+				"operationId": "GetResources",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResponseDto_ResponseResourceDto-Array_"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"ABAC"
+				],
+				"security": [
+					{
+						"jwt": []
+					}
+				],
+				"parameters": []
 			}
 		}
 	},

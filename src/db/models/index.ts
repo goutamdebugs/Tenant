@@ -10,6 +10,10 @@ import PaymentHistory from "./PaymentHistory";
 import PaymentStatusLog from "./PaymentStatusLog";
 import { AuditLog } from "./AuditLog";
 import UserMedia from "./UserMedia";
+
+// Add these exports
+export { default as Resource } from './Resource';
+export { default as AbacPolicy } from './AbacPolicy';
 // ==========================================
 // Existing Associations 
 // ==========================================

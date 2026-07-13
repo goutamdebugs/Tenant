@@ -2,6 +2,7 @@ import express from "express";
 import { AnalyticsRoute } from "./analytics/AnalyticsRoute";
 import { AuthRouter } from "./auth/AuthRouter";   
 import { UserRoute } from "./user/UserRoute";
+import { ABACRouter } from "./abac/ABACRouter";
 
 // Import Services
 import { EditionService } from "../services/edition/EditionService";
@@ -80,7 +81,9 @@ router.use("/analytics", new AnalyticsRoute().router);
 // ============================================================================
 router.use("/media", new MediaRoute().router);
 router.use("/stream-media", new StreamMediaRoute().router);
-
+// ===============
+const abacRouter = new ABACRouter();
+router.use("/abac", abacRouter.router);
 // ============================================================================
 // Health Check
 // ============================================================================

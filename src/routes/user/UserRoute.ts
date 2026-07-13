@@ -4,7 +4,7 @@ import { authMiddleware, AuthRequest } from "../../middlewares/authMiddleware";
 import { auditMiddleware } from "../../middlewares/auditMiddleware";
 import { AsyncHandler } from "../../errorhandler/AsyncHandler";
 import { authRateLimiter } from "../../middlewares/rateLimiter";
-
+import { abacMiddleware } from "../../middlewares/abacMiddleware";
 export class UserRoute {
   public router: express.Router;
   private controller: UserController;
@@ -76,6 +76,12 @@ export class UserRoute {
     // Delete user
     this.router.delete(
       "/deleteuser/:id",
+      authMiddleware,
+      abacMiddleware({
+    resourceType: 'user-data',
+    action: 'delete',
+    getResourceId: (req) => parseInt(req.params.id as string)
+  }),
       AsyncHandler(async (req: Request, res: Response) => {
         const idParam = req.params.id as string;
         const id = parseInt(idParam, 10);

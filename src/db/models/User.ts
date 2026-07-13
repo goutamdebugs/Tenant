@@ -12,7 +12,10 @@ export interface IUserAttribute {
   surname?: string;
   email: string;
   password: string;
-  googleId?: string|null;
+  googleId?: string | null;
+  department?: string;
+  designation?: string;
+  clearanceLevel?: number;
   createdBy?: number;
   createdAt?: Date;
   updatedBy?: number;
@@ -89,7 +92,25 @@ class User extends Model<User, IUserAttribute> implements IUserAttribute {
   // @AutoMap()
   declare deletedAt: Date;
 
-  
+  @Column({
+    type: DataType.STRING(100),
+    allowNull: true
+  })
+  declare department: string;
+
+  @Column({
+    type: DataType.STRING(100),
+    allowNull: true
+  })
+  declare designation: string;
+
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+    defaultValue: 1
+  })
+  declare clearanceLevel: number;
+
 }
 
 export default User;
