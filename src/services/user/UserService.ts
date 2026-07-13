@@ -29,6 +29,32 @@ export class UserService {
     private readonly tenantRepo: TenantRepo = new TenantRepo()
   ) { }
  
+  public async updatePassword(userId: number, newPassword: string): Promise<void> {
+    // 1. Validate userId
+    if (!userId || userId <= 0) {
+        throw new UserFriendlyException('Invalid user ID', 400);
+    }
+
+
+    // 3. Check if user exists
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+        throw new UserFriendlyException('User not found', 404);
+    }
+
+    // 4. Prevent setting same password (optional)
+    const isSamePassword = await bcrypt.compare(newPassword, user.password);
+    if (isSamePassword) {
+        throw new UserFriendlyException('New password must be different from current password', 400);
+    }
+
+    // 5. Hash the new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // 6. Update password in database
+    await this.userRepo.updatePassword(userId, hashedPassword);
+}
+
   /**
  * Get full User model with roles included (for internal use)
  */

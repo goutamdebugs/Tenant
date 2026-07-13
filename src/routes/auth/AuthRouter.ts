@@ -151,5 +151,56 @@ export class AuthRouter {
         res.status(result.StatusCode || 200).json(result);
       })
     );
+
+
+    this.router.post(
+        "/forgot-password",
+        // authRateLimiter,
+        AsyncHandler(async (req: Request, res: Response) => {
+            const result = await this.controller.forgotPassword(req.body);
+            console.log(result)
+            res.status(result.StatusCode || 200).json(result);
+        })
+    );
+
+      this.router.post(
+        "/reset-password",
+        AsyncHandler(async (req: Request, res: Response) => {
+            const { token, newPassword } = req.body;
+            if (!token) {
+                return res.status(400).json({
+                    Success: false,
+                    Error: "Reset token is required",
+                });
+            }
+            if (!newPassword || newPassword.length < 8) {
+                return res.status(400).json({
+                    Success: false,
+                    Error: "Password must be at least 8 characters long",
+                });
+            }
+            const result = await this.controller.resetPassword({ token, newPassword });
+            res.status(result.StatusCode || 200).json(result);
+        })
+    );
+
+   this.router.get(
+        "/validate-reset-token",
+        AsyncHandler(async (req: Request, res: Response) => {
+            const token = req.query.token as string;
+            if (!token) {
+                return res.status(400).json({
+                    Success: false,
+                    Error: "Reset token is required",
+                });
+            }
+            const result = await this.controller.validateResetToken(token);
+            res.status(200).json(result);
+        })
+    );
+
   }
+  
+
+
 }

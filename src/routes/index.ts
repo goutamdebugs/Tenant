@@ -1,6 +1,6 @@
 import express from "express";
 import { AnalyticsRoute } from "./analytics/AnalyticsRoute";
-import { AuthRouter } from "./auth/authRouter";   
+import { AuthRouter } from "./auth/AuthRouter";   
 import { UserRoute } from "./user/UserRoute";
 
 // Import Services

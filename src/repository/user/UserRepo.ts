@@ -51,7 +51,12 @@ const includes = [roleInclude];
   });
 }
 
-
+public async updatePassword(userId: number, hashedPassword: string): Promise<void> {
+    await User.update(
+        { password: hashedPassword },
+        { where: { id: userId } }
+    );
+}
 
 /**
  * Find user by ID with roles included

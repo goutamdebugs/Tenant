@@ -9,13 +9,15 @@ import { RefreshTokenService } from "../../services/auth/RefreshTokenService";
 import { UserFriendlyException } from "../../dtos/common/UserFriendlyException";
 import { GoogleOAuthService } from "../../services/auth/GoogleOAuthService";
 import User from "../../db/models/User"; // import User model
+import { PasswordResetService } from "../../services/auth/PasswordResetService";
 
 @Route("auth")
 @Tags("Auth")
 export class AuthController extends Controller {
   constructor(
     private readonly userService: UserService = new UserService(),
-    private readonly googleOAuthService: GoogleOAuthService = new GoogleOAuthService()
+    private readonly googleOAuthService: GoogleOAuthService = new GoogleOAuthService(),
+    private readonly passwordResetService: PasswordResetService = new PasswordResetService() 
   ) {
     super();
   }
@@ -297,6 +299,47 @@ public async googleCallback(
 
     return ResponseDto.GetResult(null);
   }
+  
+@Post("forgot-password")
+public async forgotPassword(
+  @Body() body: { email: string }
+): Promise<ResponseDto<string|null>> {
+   const result = 'If your email is registered, you will receive a password reset link'
+  try {
+    await this.passwordResetService.requestPasswordReset(body.email);
+   
+    return ResponseDto.GetResult(
+       result
+    );
+  } catch (error: any) {
+    console.error('Forgot password error:', error);
+    return ResponseDto.GetResult(
+     result
+    );
+  }
+}
+
+@Get("validate-reset-token")
+public async validateResetToken(
+  @Query() token: string
+): Promise<ResponseDto<{ valid: boolean; email?: string }>> {
+  const result = await this.passwordResetService.validateToken(token);
+  return ResponseDto.GetResult(result);
+}
+
+@Post("reset-password")
+public async resetPassword(
+  @Body() body: { token: string; newPassword: string }
+): Promise<ResponseDto<string|null>> {
+
+  if (!body.newPassword || body.newPassword.length < 6) {
+    throw new UserFriendlyException('Password must be at least 6 characters long', 400);
+  }
+  await this.passwordResetService.resetPassword(body.token, body.newPassword);
+  const result = "Password reset successfully"
+  return ResponseDto.GetResult(result);
+}
+
 
 }
 
