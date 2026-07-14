@@ -18,7 +18,6 @@ export interface IAbacPolicyAttribute {
   resourceDepartment?: string;
   action: string;
   isActive?: boolean;
-
   createdBy?: number;
   createdAt?: Date;
   updatedBy?: number;
@@ -49,7 +48,7 @@ class AbacPolicy
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    field: "tenant_id",
+    field: "tenant_id", // ✅ ADD THIS
   })
   declare tenantId: number;
 
@@ -67,14 +66,14 @@ class AbacPolicy
   @AutoMap()
   @Column({
     type: DataType.ARRAY(DataType.TEXT),
-    field: "subject_roles",
+    field: "subject_roles", // ✅ ADD THIS
   })
   declare subjectRoles: string[];
 
   @AutoMap()
   @Column({
     type: DataType.STRING(100),
-    field: "resource_type",
+    field: "resource_type", // ✅ ADD THIS
   })
   declare resourceType: string;
 
@@ -82,7 +81,7 @@ class AbacPolicy
   @Column({
     type: DataType.STRING(100),
     allowNull: true,
-    field: "resource_department",
+    field: "resource_department", // ✅ ADD THIS
   })
   declare resourceDepartment: string;
 
@@ -94,25 +93,25 @@ class AbacPolicy
   @Column({
     type: DataType.BOOLEAN,
     defaultValue: true,
-    field: "is_active",
+    field: "is_active", // ✅ ADD THIS
   })
   declare isActive: boolean;
 
   @Column({
     type: DataType.INTEGER,
-    field: "created_by",
+    field: "created_by", // ✅ ADD THIS
   })
   declare createdBy: number;
 
   @Column({
     type: DataType.INTEGER,
-    field: "updated_by",
+    field: "updated_by", // ✅ ADD THIS
   })
   declare updatedBy: number;
 
   @Column({
     type: DataType.INTEGER,
-    field: "deleted_by",
+    field: "deleted_by", // ✅ ADD THIS
   })
   declare deletedBy: number;
 

@@ -10,6 +10,8 @@ import { UserRole } from "../db/models/UserRole";
 import PaymentHistory from "../db/models/PaymentHistory";
 import PaymentStatusLog from "../db/models/PaymentStatusLog";
 import UserMedia from "../db/models/UserMedia";
+import AbacPolicy from "../db/models/AbacPolicy";
+import Resource from "../db/models/Resource";
 dotenv.config();
 
 const {
@@ -51,7 +53,9 @@ const sequelize = new Sequelize({
     PaymentHistory,
     PaymentStatusLog,
     AuditLog,
-    UserMedia
+    UserMedia,
+        AbacPolicy,  
+    Resource
   ],
 });
 

@@ -110,7 +110,9 @@ public async findByIdWithRoles(id: number): Promise<User | null> {
           ]
         }
       );
-    } catch (error) {
+    } catch (error : any) {
+       console.error(' findByEmailWithPassword Error:', error.message);
+         console.error('❌ SQL:', error.sql || 'N/A');
       throw new Error(`Failed to find user with email "${email}"`);
     }
   }

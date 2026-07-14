@@ -17,7 +17,6 @@ export interface IResourceAttribute {
   classification: string;
   department?: string;
   ownerId: number;
-
   createdBy?: number;
   createdAt?: Date;
   updatedBy?: number;
@@ -48,7 +47,7 @@ class Resource
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    field: "tenant_id",
+    field: "tenant_id", // ✅ ADD THIS
   })
   declare tenantId: number;
 
@@ -85,23 +84,30 @@ class Resource
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    field: "owner_id",
+    field: "owner_id", // ✅ ADD THIS
   })
   declare ownerId: number;
 
-  @Column(DataType.INTEGER)
+  @Column({
+    type: DataType.INTEGER,
+    field: "created_by", // ✅ ADD THIS
+  })
   declare createdBy: number;
 
-  @Column(DataType.INTEGER)
+  @Column({
+    type: DataType.INTEGER,
+    field: "updated_by", // ✅ ADD THIS
+  })
   declare updatedBy: number;
 
-  @Column(DataType.INTEGER)
+  @Column({
+    type: DataType.INTEGER,
+    field: "deleted_by", // ✅ ADD THIS
+  })
   declare deletedBy: number;
 
   declare createdAt: Date;
-
   declare updatedAt: Date;
-
   declare deletedAt: Date;
 
   @AutoMap(() => Tenant)

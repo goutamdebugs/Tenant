@@ -32,10 +32,15 @@ export class ABACController extends Controller {
     if (!req.user) {
       throw new UserFriendlyException('Unauthorized', 401);
     }
+     if (!req.user || !req.user.roles.includes('Head')) {
+    throw new UserFriendlyException('Only Head can create policies', 403);
+  }
+
 
     const policy = await this.policyRepo.createPolicy({
       ...body,
-      tenantId: req.user.tenantId
+      tenantId: req.user.tenantId,
+      createdBy: req.user.userId
     });
 
     return ResponseDto.GetResult(policy);

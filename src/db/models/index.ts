@@ -12,8 +12,8 @@ import { AuditLog } from "./AuditLog";
 import UserMedia from "./UserMedia";
 
 // Add these exports
-export { default as Resource } from './Resource';
-export { default as AbacPolicy } from './AbacPolicy';
+import AbacPolicy from './AbacPolicy';
+import Resource from './Resource';
 // ==========================================
 // Existing Associations 
 // ==========================================
@@ -48,7 +48,9 @@ const db = {
   PaymentHistory, 
   PaymentStatusLog,
   AuditLog,
-  UserMedia
+  UserMedia,
+   AbacPolicy,  
+  Resource, 
 };
 
 export default db;

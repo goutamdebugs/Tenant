@@ -107,7 +107,8 @@ class User extends Model<User, IUserAttribute> implements IUserAttribute {
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    defaultValue: 1
+    defaultValue: 1,
+     field: 'clearance_level'
   })
   declare clearanceLevel: number;
 
