@@ -15,4 +15,6 @@ export class TenantRepo extends BaseRepo<Tenant>{
       where: { name: name } 
     });
   }
+
 }
+

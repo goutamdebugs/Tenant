@@ -19,7 +19,7 @@ export class UserRoute {
     // Public route (no auth) - create user with tenant
     this.router.post(
       "/createuserwithtenant",
-      authRateLimiter,
+      // authRateLimiter,
       AsyncHandler(async (req: Request, res: Response) => {
         const result = await this.controller.createUserWithTenant(req.body);
         res.status(result.StatusCode || 201).json(result);

@@ -35,7 +35,6 @@ export class UserService {
         throw new UserFriendlyException('Invalid user ID', 400);
     }
 
-
     // 3. Check if user exists
     const user = await this.userRepo.findById(userId);
     if (!user) {

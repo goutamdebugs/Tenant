@@ -1,5 +1,4 @@
 import { createMapper, createMap, forMember, mapFrom } from "@automapper/core";
-// import { classes } from "@automapper/classes";
 import { sequelize } from "@automapper/sequelize";
 import Tenant from "../src/db/models/Tenant";
 import { TenantResponseDto } from "../src/dtos/tenent/TenantResponseDto";

@@ -1,4 +1,3 @@
-// src/repository/payment/PaymentRepo.ts
 import { Op } from "sequelize";
 import Tenant from "../../db/models/Tenant";
 import Edition from "../../db/models/Edition";
